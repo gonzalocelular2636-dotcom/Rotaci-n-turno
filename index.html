@@ -43,9 +43,9 @@
     .primary{ background: linear-gradient(135deg,#22d3ee33,#22d3ee22); border-color:#22d3ee55 }
     .danger{ border-color: #ef444455; background: #3b0d0d }
     main{
-      display:grid; grid-template-columns: 340px 1fr; gap:16px; padding:16px; max-width: 1400px; margin: 0 auto;
+ display:grid; grid-template-columns: 1fr; gap:16px; padding:16px; max-width: 1400px; margin: 0 auto;
     }
-    aside{
+    aside{ display:none; /* moved to Inicio */ 
       background: linear-gradient(180deg,#0c1324,#0c152b); border:1px solid var(--border); border-radius:12px; padding:12px; position:sticky; top:74px; height: calc(100dvh - 90px); overflow:auto
     }
     .panel{
@@ -227,9 +227,39 @@ body.light .help-kbd{ background:#f1f5f9; }
 
 
 
-/* BACKUP + LANG */
-#btnLang{ min-width:56px; }
+/* SHIFT PICKER */
+.shift-btn{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); cursor:pointer;}
+.shift-btn .k{font-weight:900;}
+.shift-btn .n{font-size:.9rem; opacity:.95;}
+
+/* SHIFT PICKER BOTTOM SHEET */
+#shiftPicker{ will-change: transform; }
+#shiftPickerHandle{ height:18px; }
+@media (max-width:768px){
+  #shiftPickerHandle{ display:block !important; }
+  #shiftPickerHandle:before{ content:''; display:block; width:52px; height:5px; border-radius:999px; margin:8px auto 4px; background: rgba(148,163,184,.65); }
+  body.__sheetOpen{ overflow:hidden; }
+  #shiftPicker{
+    left:0 !important; right:0 !important;
+    top:auto !important; bottom:0 !important;
+    width:100vw !important; max-width:none !important;
+    max-height:86vh !important;
+    transform: translateY(110%) !important;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    transition: transform .22s ease;
+  }
+  body.__sheetOpen #shiftPicker{ transform: translateY(0) !important; }
+  #shiftPickerGrid{ grid-template-columns:1fr !important; }
+}
+
 </style>
+
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body class="light">
   <header>
@@ -243,11 +273,7 @@ body.light .help-kbd{ background:#f1f5f9; }
     <div class="actions">
       <label class="row" title="Si está activado, no se señalarán conflictos de cruces entre turnos"><input type="checkbox" id="chkCrucesGlobal"> Permitir cruces</label>
       <button id="btnTema">Tema</button>
-      <button id="btnLang" title="Cambiar idioma">EN</button>
  <button id="btnGuardar" class="primary">💾 Guardar</button>
-      <button id="btnBackupExport" title="Exportar respaldo (.json)">📤 Respaldo</button>
-      <button id="btnBackupImport" title="Importar respaldo (.json)">📥 Importar</button>
-      <input id="fileBackup" type="file" accept="application/json,.json" style="display:none">
       <button id="btnImprimir">🖨️ Imprimir</button>
       <button id="btnReset" class="danger">♻️ Reiniciar</button>
  <button id="btnAyuda" title="Guia rapida">Ayuda</button>
@@ -255,8 +281,21 @@ body.light .help-kbd{ background:#f1f5f9; }
   </header>
 
   <main>
-    <aside>
-      <h2>Personas</h2>
+    
+
+    <section class="col" style="gap:12px">
+      <div class="tabs">
+      <button class="tab-btn active" data-tab="home">🏠 Inicio</button>
+        <button class="tab-btn" data-tab="canvas">🗓️ Canvas</button>
+        <button class="tab-btn" data-tab="gantt">📊 Gantt</button>
+        <button class="tab-btn" data-tab="calendar">📅 Calendario</button>
+        <button class="tab-btn" data-tab="dashboard">📈 Dashboard</button>
+        <button class="tab-btn" data-tab="personal">👥 Personal</button>
+      </div>
+
+      
+    <div id="tab-home" class="panel">
+<h2>Personas</h2>
       <div class="person-form">
         <input id="inpPersona" class="full" type="text" placeholder="Nombre (ej. Juan Pérez)" />
         <input id="inpCedula"  type="text" placeholder="Cédula (ej. 73209524)" />
@@ -306,18 +345,8 @@ body.light .help-kbd{ background:#f1f5f9; }
         <input id="inpColor" type="color" value="#facc15" style="width:56px;height:40px;padding:0;border:none">
         <button id="btnAddShift">＋</button>
       </div>
-    </aside>
-
-    <section class="col" style="gap:12px">
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="canvas">🗓️ Canvas</button>
-        <button class="tab-btn" data-tab="gantt">📊 Gantt</button>
-        <button class="tab-btn" data-tab="calendar">📅 Calendario</button>
-        <button class="tab-btn" data-tab="dashboard">📈 Dashboard</button>
-        <button class="tab-btn" data-tab="personal">👥 Personal</button>
-      </div>
-
-      <div id="tab-canvas" class="panel">
+    </div>
+<div id="tab-canvas" class="panel" style="display:none">
         <div class="row" style="justify-content:space-between">
           <div class="row">
             <label>Mes <input type="month" id="mesCanvas"></label>
@@ -446,11 +475,53 @@ body.light .help-kbd{ background:#f1f5f9; }
   
 
 <div id="helpBackdrop" class="help-backdrop"></div>
-<div id="helpModal" class="help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle"></div>
+<div id="helpModal" class="help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="help-top">
+    <h3 id="helpTitle">Ayuda - Como usar Rotacion de Turno Pro</h3>
+    <button id="helpClose" class="help-close">Cerrar</button>
+  </div>
+  <div class="muted">Consejo: trabaja en Canvas para asignar, y usa Gantt/Calendario para revisar patrones y reportar.</div>
+
+  <h4>Canvas (Asignacion)</h4>
+  <ul>
+    <li>Elige un turno en la paleta con <b>Usar</b> y luego haz clic en una celda para asignarlo.</li>
+    <li>Doble clic en una celda para horas/nota. Clic derecho para copiar/pegar/borrar.</li>
+  </ul>
+
+  <h4>Gantt y Calendario</h4>
+  <ul>
+    <li>Selecciona personas (multiseleccion con <span class="help-kbd">Ctrl</span>/<span class="help-kbd">Cmd</span>).</li>
+    <li>El buscador filtra la lista a medida que escribes (nombre, cedula, cargo, area).</li>
+    <li>Botones: Seleccionar todo / Limpiar / Actualizar.</li>
+  </ul>
+
+  <h4>Personal</h4>
+  <ul>
+    <li>Edita datos y usa Importar CSV para cargar personal masivo.</li>
+  </ul>
+</div>
+
+
+<div id="shiftPickerBackdrop" class="help-backdrop" style="z-index:240"></div>
+<div id="shiftPicker" class="help-modal" role="dialog" aria-modal="true" aria-labelledby="shiftPickerTitle" style="z-index:250; max-width:520px">
+  <div style="display:none" id="shiftPickerHandle" aria-hidden="true"></div>
+  <div class="help-top">
+    <h3 id="shiftPickerTitle">Seleccionar turno</h3>
+    <button id="shiftPickerClose" class="help-close">Cerrar</button>
+  </div>
+  <div class="muted" id="shiftPickerSub" style="margin-top:-6px">Toca un turno para asignarlo a la celda.</div>
+  <div id="shiftPickerGrid" class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px"></div>
+  <div class="row" style="justify-content:flex-end; margin-top:10px">
+    <button id="shiftPickerClear" class="danger">🗑️ Borrar celda</button>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
   <!-- Menú contextual (Canvas) -->
   <div id="ctxMenu" class="ctx-menu">
+  <button data-action="asignar">🎯 Asignar turno…</button>
+  <button data-action="editar">✏️ Editar horas/nota…</button>
     <button data-action="copiar">📋 Copiar turno</button>
     <button data-action="pegar">📥 Pegar turno</button>
     <button data-action="borrar">🗑️ Borrar</button>
@@ -464,32 +535,12 @@ body.light .help-kbd{ background:#f1f5f9; }
   const fmtDateKey = (d) => { const y=d.getFullYear(); const m=String(d.getMonth()+1).padStart(2,'0'); const dd=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${dd}`; }
   const parseInputDate = (str) => { if(!str) return null; const [y,m,d] = str.split('-').map(Number); return new Date(y,(m||1)-1,d||1); }
   const monthBounds = (ym) => { const [y,m] = ym.split('-').map(Number); const first = new Date(y,m-1,1); const last = new Date(y,m,0); return {first,last,days:last.getDate()}; }
-  const showToast = (msg, type='info', ms=3000) => { const t=$('#toast'); t.textContent = __rtpTrMsg(msg); t.className = 'toast ' + (type==='warn'?'warn':type==='err'?'err':''); t.style.display='block'; setTimeout(()=> t.style.display='none', ms); }
+  const showToast = (msg, type='info', ms=3000) => { const t=$('#toast'); t.textContent=msg; t.className = 'toast ' + (type==='warn'?'warn':type==='err'?'err':''); t.style.display='block'; setTimeout(()=> t.style.display='none', ms); }
   const notify = async (title, body) => { try{ if (Notification?.permission === 'granted') new Notification(title,{ body }); else if (Notification && Notification.permission !== 'denied'){ const p = await Notification.requestPermission(); if (p==='granted') new Notification(title,{ body }); } }catch(e){} }
   const hexToRgb = (hex) => { const h=hex.replace('#',''); const bigint=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16); return { r:(bigint>>16)&255, g:(bigint>>8)&255, b:bigint&255 }; }
   const bestTextColor = (bgHex) => { try{ const {r,g,b}=hexToRgb(bgHex); const L=(0.2126*(r/255)+0.7152*(g/255)+0.0722*(b/255)); return L>0.6?'#0b0f1a':'#ffffff'; }catch(e){ return '#ffffff'; } }
 
-  
-
-// ======= I18N POPUP HELPERS =======
-function __rtpGetLang(){
-  try{ return localStorage.getItem('rtp_lang_v022') || 'es'; }catch(e){ return 'es'; }
-}
-function __rtpTrMsg(msg){
-  var lang = __rtpGetLang();
-  if(lang !== 'en') return msg;
-  var M = {"Ingresa nombre.": "Enter a name.", "Ingresa sigla.": "Enter a code.", "La sigla ya existe.": "That code already exists.", "Selecciona un turno en la paleta (Usar).": "Select a shift in the palette (Use).", "Cambios guardados.": "Changes saved.", "¿Reiniciar datos locales?": "Reset local data?", "¿Eliminar esta persona?": "Delete this person?", "Completa nombre y secuencia.": "Fill in name and sequence.", "Selecciona persona, plantilla e inicio.": "Select person, template and start date.", "Plantilla no encontrada.": "Template not found.", "Plantilla CSV descargada.": "CSV template downloaded.", "No se pudo leer el CSV.": "Could not read the CSV.", "CSV vacio.": "Empty CSV.", "CSV de horarios generado.": "Schedules CSV generated.", "No hay turno para copiar en esta celda.": "Nothing to copy in this cell.", "Primero copia un turno.": "Copy a shift first.", "Turno copiado.": "Shift copied.", "Turno pegado.": "Shift pasted.", "Celda borrada.": "Cell cleared.", "Horas trabajadas (dejar vacío para usar por defecto del turno):": "Worked hours (leave empty to use the shift default):", "Nota/recordatorio (opcional):": "Note/reminder (optional):", "Recordarme en (AAAA-MM-DD HH:MM) opcional:": "Remind me at (YYYY-MM-DD HH:MM) optional:", "Archivo de respaldo inválido.": "Invalid backup file.", "No se pudo importar el respaldo.": "Could not import the backup."};
-  if(typeof msg !== 'string') return msg;
-  if(M[msg]) return M[msg];
-  if(msg.indexOf('Importacion: ')===0) return 'Import: ' + msg.slice('Importacion: '.length);
-  if(msg.indexOf('¿Eliminar turno ')===0) return 'Delete shift ' + msg.slice('¿Eliminar turno '.length);
-  return msg;
-}
-function rtpConfirm(msg){ return rtpConfirm(__rtpTrMsg(msg)); }
-function rtpAlert(msg){ return rtpAlert(__rtpTrMsg(msg)); }
-function rtpPrompt(msg, defVal){ return rtpPrompt(__rtpTrMsg(msg), defVal); }
-
-// ======= Estado =======
+  // ======= Estado =======
   const defaultState = () => ({
     personas: [], // [{id,name,cedula,cargo,area,active}]
     shifts: {
@@ -553,7 +604,7 @@ function rtpPrompt(msg, defVal){ return rtpPrompt(__rtpTrMsg(msg), defVal); }
         })
       });
       tr.querySelector('.del').addEventListener('click', ()=>{
-        if(rtpConfirm('¿Eliminar esta persona?')){
+        if(confirm('¿Eliminar esta persona?')){
           STATE.personas = STATE.personas.filter(x=>x.id!==p.id);
           renderPersonasSelects(); renderPersonalTable(curSort, $('#searchPersonal').value); save();
         }
@@ -585,7 +636,7 @@ function rtpPrompt(msg, defVal){ return rtpPrompt(__rtpTrMsg(msg), defVal); }
         }));
       });
       card.querySelector('.use').addEventListener('click', ()=>{ STATE.turnoActivo = k; $('#turnoActivo').textContent = `${k} · ${sh.name}`; });
-      card.querySelector('.rm').addEventListener('click', ()=>{ if(rtpConfirm(`Eliminar turno ${k}?`)){ delete STATE.shifts[k]; render(); save(); }});
+      card.querySelector('.rm').addEventListener('click', ()=>{ if(confirm(`Eliminar turno ${k}?`)){ delete STATE.shifts[k]; render(); save(); }});
       pal.appendChild(card);
     });
   }
@@ -623,9 +674,13 @@ function rtpPrompt(msg, defVal){ return rtpPrompt(__rtpTrMsg(msg), defVal); }
           if(asg.hours!=null){ const h=document.createElement('input'); h.type='number'; h.className='hours'; h.step='0.5'; h.value=asg.hours; td.appendChild(h); h.style.display='block'; }
           if(asg.note){ const sp=document.createElement('span'); sp.className='note'; sp.textContent='🔔'; td.appendChild(sp); }
         }
-        td.addEventListener('click', ()=>{ if(!STATE.turnoActivo){ showToast('Selecciona un turno en la paleta (Usar).','warn'); return; } const cur = STATE.asignaciones[key] || { shift: STATE.turnoActivo, hours:null, note:null, remindAt:null }; cur.shift = STATE.turnoActivo; STATE.asignaciones[key]=cur; save(); renderCanvas(); renderGantt(); renderCalendar(); renderDash(); });
-        td.addEventListener('dblclick', ()=>{ const cur = STATE.asignaciones[key] || { shift: STATE.turnoActivo||'M', hours:null, note:null, remindAt:null }; const h = rtpPrompt('Horas trabajadas (dejar vacío para usar por defecto del turno):', cur.hours==null?'':cur.hours); cur.hours = (h===''||h===null) ? null : Number(h); const note = rtpPrompt('Nota/recordatorio (opcional):', cur.note||''); cur.note = (note||'').trim()||null; if(cur.note){ const when = rtpPrompt('Recordarme en (AAAA-MM-DD HH:MM) opcional:', cur.remindAt||''); cur.remindAt = when?.trim()||null; } STATE.asignaciones[key]=cur; save(); render(); });
+        td.addEventListener('click', ()=>{ openShiftPicker(key); });
+        td.addEventListener('dblclick', ()=>{ const cur = STATE.asignaciones[key] || { shift: STATE.turnoActivo||'M', hours:null, note:null, remindAt:null }; const h = prompt('Horas trabajadas (dejar vacío para usar por defecto del turno):', cur.hours==null?'':cur.hours); cur.hours = (h===''||h===null) ? null : Number(h); const note = prompt('Nota/recordatorio (opcional):', cur.note||''); cur.note = (note||'').trim()||null; if(cur.note){ const when = prompt('Recordarme en (AAAA-MM-DD HH:MM) opcional:', cur.remindAt||''); cur.remindAt = when?.trim()||null; } STATE.asignaciones[key]=cur; save(); render(); });
         td.addEventListener('contextmenu', (e)=> openCtxMenu(e, key));
+        // Touch: long-press abre menú contextual
+        td.addEventListener('touchstart', (e)=>{ __lpTimer=setTimeout(()=>{ openCtxMenuTouch(e, key); }, 520); }, {passive:true});
+        td.addEventListener('touchend', ()=>{ if(__lpTimer){ clearTimeout(__lpTimer); __lpTimer=null; } }, {passive:true});
+        td.addEventListener('touchmove', ()=>{ if(__lpTimer){ clearTimeout(__lpTimer); __lpTimer=null; } }, {passive:true});
         tr.appendChild(td);
       }
       tbl.appendChild(tr);
@@ -635,7 +690,18 @@ function rtpPrompt(msg, defVal){ return rtpPrompt(__rtpTrMsg(msg), defVal); }
   // Context Menu (Borrar/Copiar/Pegar)
   let lastCopied = null; // {shift,hours,note,remindAt}
   let ctxTargetKey = null;
-  const openCtxMenu = (e, key) =>{ e.preventDefault(); ctxTargetKey = key; const m = $('#ctxMenu'); m.style.display='block'; const vw=window.innerWidth, vh=window.innerHeight; const w=220,h=120; let x=e.clientX,y=e.clientY; if(x+w>vw) x=vw-w-10; if(y+h>vh) y=vh-h-10; m.style.left=x+'px'; m.style.top=y+'px'; }
+  
+
+// Long-press helper for touch devices (abre menú contextual)
+let __lpTimer = null;
+function openCtxMenuTouch(e, key){
+  try{
+    const touch = e.touches && e.touches[0];
+    if(!touch) return;
+    openCtxMenu({ preventDefault: ()=>{}, clientX: touch.clientX, clientY: touch.clientY }, key);
+  }catch(err){}
+}
+const openCtxMenu = (e, key) =>{ e.preventDefault(); ctxTargetKey = key; const m = $('#ctxMenu'); m.style.display='block'; const vw=window.innerWidth, vh=window.innerHeight; const w=220,h=120; let x=e.clientX,y=e.clientY; if(x+w>vw) x=vw-w-10; if(y+h>vh) y=vh-h-10; m.style.left=x+'px'; m.style.top=y+'px'; }
   const hideCtxMenu = () => { const m=$('#ctxMenu'); m.style.display='none'; ctxTargetKey=null; }
   document.addEventListener('click', (e)=>{ if(!e.target.closest('#ctxMenu')) hideCtxMenu(); });
   document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') hideCtxMenu(); });
@@ -643,7 +709,17 @@ function rtpPrompt(msg, defVal){ return rtpPrompt(__rtpTrMsg(msg), defVal); }
     const action = e.target.closest('button')?.dataset?.action; if(!action||!ctxTargetKey) return; const a = STATE.asignaciones[ctxTargetKey] || null;
     if(action==='copiar'){ if(!a){ showToast('No hay turno para copiar en esta celda.','warn'); return; } lastCopied = JSON.parse(JSON.stringify(a)); showToast('Turno copiado.'); }
     if(action==='pegar'){ if(!lastCopied){ showToast('Primero copia un turno.','warn'); return; } STATE.asignaciones[ctxTargetKey] = JSON.parse(JSON.stringify(lastCopied)); save(); renderCanvas(); renderGantt(); renderCalendar(); renderDash(); showToast('Turno pegado.'); }
-    if(action==='borrar'){ delete STATE.asignaciones[ctxTargetKey]; save(); renderCanvas(); renderGantt(); renderCalendar(); renderDash(); showToast('Celda borrada.'); }
+    if(action==='asignar'){ openShiftPicker(ctxTargetKey); }
+  if(action==='editar'){
+    const cur = STATE.asignaciones[ctxTargetKey] || { shift: STATE.turnoActivo||'M', hours:null, note:null, remindAt:null };
+    const h = prompt('Horas trabajadas (dejar vacío para usar por defecto del turno):', cur.hours==null?'':cur.hours);
+    cur.hours = (h===''||h===null) ? null : Number(h);
+    const note = prompt('Nota/recordatorio (opcional):', cur.note||'');
+    cur.note = (note||'').trim()||null;
+    if(cur.note){ const when = prompt('Recordarme en (AAAA-MM-DD HH:MM) opcional:', cur.remindAt||''); cur.remindAt = (when||'').trim()||null; }
+    STATE.asignaciones[ctxTargetKey]=cur; save(); render();
+  }
+  if(action==='borrar'){ delete STATE.asignaciones[ctxTargetKey]; save(); renderCanvas(); renderGantt(); renderCalendar(); renderDash(); showToast('Celda borrada.'); }
     hideCtxMenu();
   });
 
@@ -656,7 +732,7 @@ function rtpPrompt(msg, defVal){ return rtpPrompt(__rtpTrMsg(msg), defVal); }
       bar.style.color = bestTextColor(sh.color); line.appendChild(bar); } const conf = checkConflicts(p.id, ym); if(conf.length){ const w=document.createElement('div'); w.className='muted'; w.style.marginTop='-6px'; w.textContent = `⚠️ Posibles cruces N→M en días: ` + conf.map(c=>`${c.d1}→${c.d2}`).join(', '); row.appendChild(w); } cont.appendChild(row); }); }
 
   // ======= Calendario mensual =======
-  const renderCalendar = () =>{ const ym = $('#mesCalendar').value || STATE.lastMonth; const {first,days} = monthBounds(ym); const sel=$('#selPersonaCal'); const selected = Array.from(sel.selectedOptions).map(o=>o.value); const cal = $('#calendar'); cal.innerHTML=''; const names=(window.__rtp_weekdays||['L','M','X','J','V','S','D']); const startWeekday = (first.getDay()+6)%7; names.forEach(n=>{ const h=document.createElement('div'); h.className='muted'; h.style.textAlign='center'; h.textContent=n; cal.appendChild(h); }); for(let i=0;i<startWeekday;i++){ const e=document.createElement('div'); e.className='cal-day'; e.style.opacity='.35'; cal.appendChild(e); } for(let d=1; d<=days; d++){ const box=document.createElement('div'); box.className='cal-day'; const date = fmtDateKey(new Date(first.getFullYear(), first.getMonth(), d)); const dn=document.createElement('div'); dn.className='dnum'; dn.textContent=d; box.appendChild(dn); const personas = selected.length? STATE.personas.filter(x=>selected.includes(x.id)) : STATE.personas; personas.forEach(p=>{ const asg = STATE.asignaciones[`${p.id}|${date}`]; if(!asg) return; const sh = STATE.shifts[asg.shift]; if(!sh) return; const color = sh.color; const txt = bestTextColor(color); const pill = document.createElement('div'); pill.className='cal-badge'; pill.style.background=color; pill.style.color=txt; pill.title = `${p.name}: ${asg.shift} ${sh.name}`; pill.textContent = `${asg.shift} · ${p.name}`; box.appendChild(pill); }); cal.appendChild(box); } }
+  const renderCalendar = () =>{ const ym = $('#mesCalendar').value || STATE.lastMonth; const {first,days} = monthBounds(ym); const sel=$('#selPersonaCal'); const selected = Array.from(sel.selectedOptions).map(o=>o.value); const cal = $('#calendar'); cal.innerHTML=''; const names=['L','M','X','J','V','S','D']; const startWeekday = (first.getDay()+6)%7; names.forEach(n=>{ const h=document.createElement('div'); h.className='muted'; h.style.textAlign='center'; h.textContent=n; cal.appendChild(h); }); for(let i=0;i<startWeekday;i++){ const e=document.createElement('div'); e.className='cal-day'; e.style.opacity='.35'; cal.appendChild(e); } for(let d=1; d<=days; d++){ const box=document.createElement('div'); box.className='cal-day'; const date = fmtDateKey(new Date(first.getFullYear(), first.getMonth(), d)); const dn=document.createElement('div'); dn.className='dnum'; dn.textContent=d; box.appendChild(dn); const personas = selected.length? STATE.personas.filter(x=>selected.includes(x.id)) : STATE.personas; personas.forEach(p=>{ const asg = STATE.asignaciones[`${p.id}|${date}`]; if(!asg) return; const sh = STATE.shifts[asg.shift]; if(!sh) return; const color = sh.color; const txt = bestTextColor(color); const pill = document.createElement('div'); pill.className='cal-badge'; pill.style.background=color; pill.style.color=txt; pill.title = `${p.name}: ${asg.shift} ${sh.name}`; pill.textContent = `${asg.shift} · ${p.name}`; box.appendChild(pill); }); cal.appendChild(box); } }
 
   // ======= Dashboard =======
   const renderDash = () =>{ const ym=$('#mesDash').value || STATE.lastMonth; const {first,days} = monthBounds(ym); const out=$('#dash'); out.innerHTML=''; STATE.personas.forEach(p=>{ const totals={}; let grand=0; for(let d=1; d<=days; d++){ const k = `${p.id}|${fmtDateKey(new Date(first.getFullYear(), first.getMonth(), d))}`; const a = STATE.asignaciones[k]; if(!a) continue; const sh = STATE.shifts[a.shift]; if(!sh) continue; const hrs = (a.hours==null? sh.hours : a.hours) || 0; totals[a.shift] = (totals[a.shift]||0) + hrs; grand += hrs; } const card=document.createElement('div'); card.className='panel'; card.innerHTML = `<h3>${p.name}</h3><div class="muted" style="margin-top:-6px">${p.cedula||''} · ${p.cargo||''} · ${p.area||''}</div>`; const ul=document.createElement('div'); ul.className='legend'; Object.entries(totals).sort((a,b)=> b[1]-a[1]).forEach(([k,v])=>{ const li=document.createElement('span'); li.className='pill'; li.style.borderColor=STATE.shifts[k]?.color||'#444'; li.textContent = `${k}: ${v} h`; ul.appendChild(li); }); const sum=document.createElement('div'); sum.className='muted'; sum.textContent = `Total mes: ${grand} h`; card.appendChild(ul); card.appendChild(sum); out.appendChild(card); }); }
@@ -665,7 +741,7 @@ function rtpPrompt(msg, defVal){ return rtpPrompt(__rtpTrMsg(msg), defVal); }
   setInterval(()=>{ const now=new Date(); Object.entries(STATE.asignaciones).forEach(([k,a])=>{ if(a?.remindAt && !a._fired){ const t=new Date(a.remindAt.replace(' ','T')); if(!isNaN(t) && t<=now){ const [pid,date]=k.split('|'); const person=STATE.personas.find(p=>p.id===pid)?.name||'Persona'; showToast(`🔔 ${person} ${date}: ${a.note||'Recordatorio'}`); notify('Recordatorio de Turno', `${person} ${date}: ${a.note||''}`); a._fired = true; save(); } } }) }, 30000);
 
   // ======= Tabs =======
-  $$('.tab-btn').forEach(btn=> btn.addEventListener('click', ()=>{ $$('.tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); ['canvas','gantt','calendar','dashboard','personal'].forEach(id=> $('#tab-'+id).style.display = (btn.dataset.tab===id?'block':'none')); }));
+  $$('.tab-btn').forEach(btn=> btn.addEventListener('click', ()=>{ $$('.tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); ['home','canvas','gantt','calendar','dashboard','personal'].forEach(id=> $('#tab-'+id).style.display = (btn.dataset.tab===id?'block':'none')); }));
 
   // ======= Eventos globales =======
   $('#btnAddPersona').addEventListener('click', ()=>{
@@ -680,7 +756,7 @@ function rtpPrompt(msg, defVal){ return rtpPrompt(__rtpTrMsg(msg), defVal); }
   $('#btnAplicarTpl').addEventListener('click', ()=>{ const pid=$('#selPersonaTpl').value; const plid=$('#selPlantillaTpl').value; const inicio=parseInputDate($('#tplInicio').value); const modo=document.querySelector('input[name="tplModo"]:checked')?.value || 'semanas'; const semanas=Number($('#tplSemanas').value||1); const finVal=$('#tplFin').value; const fin = finVal? parseInputDate(finVal) : null; if(!pid || !plid || !inicio) return showToast('Selecciona persona, plantilla e inicio.','warn'); const plSel=STATE.plantillas.find(p=>p.id===plid); if(!plSel) return showToast('Plantilla no encontrada.','err'); const seq=plSel.seq; let days = semanas*7; if(modo==='hasta' && fin){ if(fin>inicio){ days = Math.floor((fin - inicio)/(1000*60*60*24)) + 1; } } for(let i=0;i<days;i++){ const date=new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate()+i); const key=`${pid}|${fmtDateKey(date)}`; const shift=seq[i % seq.length]; STATE.asignaciones[key] = { shift, hours:null, note:null, remindAt:null }; } save(); render(); showToast(`Plantilla "${plSel.name}" aplicada (${modo==='hasta'&&(finVal)?'hasta '+finVal:semanas+' sem.'}).`); });
   $('#btnGuardar').addEventListener('click', ()=>{ save(); showToast('Cambios guardados.'); });
   $('#btnImprimir').addEventListener('click', ()=> window.print());
-  $('#btnReset').addEventListener('click', ()=>{ if(rtpConfirm('¿Reiniciar datos locales?')){ localStorage.removeItem(KEY); STATE = defaultState(); render(); } });
+  $('#btnReset').addEventListener('click', ()=>{ if(confirm('¿Reiniciar datos locales?')){ localStorage.removeItem(KEY); STATE = defaultState(); render(); } });
 
   // inputs de mes sincronizados
   ;['mesCanvas','mesGantt','mesCalendar','mesDash'].forEach(id=>{ const el=document.getElementById(id); el.value = new Date().toISOString().slice(0,7); el.addEventListener('change', ()=>{ renderCanvas(); renderGantt(); renderCalendar(); renderDash(); save(); }); });
@@ -1255,190 +1331,92 @@ function rtpPrompt(msg, defVal){ return rtpPrompt(__rtpTrMsg(msg), defVal); }
 })();
 
 
-// ======= I18N_FULL_MODULE (ES/EN + ayuda larga + popups) =======
+// ======= SHIFT_PICKER_MODULE (Canvas tap -> elegir turno) =======
 (function(){
-  var LANG_KEY='rtp_lang_v022';
-  function getLang(){ try{ return localStorage.getItem(LANG_KEY)||'es'; }catch(e){ return 'es'; } }
-  var lang = getLang();
-  if(lang!=='es' && lang!=='en') lang='es';
-  var UI = {"es": {"header": {"theme": "Tema", "save": "💾 Guardar", "print": "🖨️ Imprimir", "reset": "♻️ Reiniciar", "help": "Ayuda", "allowCross": "Permitir cruces", "backup": "📤 Respaldo", "imp": "📥 Importar"}, "tabs": {"canvas": "🗓️ Canvas", "gantt": "📊 Gantt", "calendar": "📅 Calendario", "dashboard": "📈 Dashboard", "personal": "👥 Personal"}, "labels": {"month": "Mes", "month2": "Mes 2", "peopleMulti": "Personas (Ctrl/Cmd para multi)", "groupBy": "Agrupar por", "viewBy": "Ver por", "value": "Valor", "fatigue": "Alertas fatiga", "maxConsec": "Max días seguidos", "maxNights": "Max noches seguidas", "minRest": "Min descanso (h)"}, "btns": {"selectAll": "Seleccionar todo", "clear": "Limpiar", "refresh": "Actualizar", "exportCsv": "Exportar horarios CSV", "addPerson": "＋ Agregar persona"}, "ph": {"searchPerson": "Buscar persona...", "searchPersonal": "Buscar por nombre, cédula, cargo o área…", "name": "Nombre (ej. Juan Pérez)", "id": "Cédula (ej. 73209524)", "role": "Cargo (ej. Operador)", "area": "Área (ej. Patio)"}, "weekdays": ["L", "M", "X", "J", "V", "S", "D"], "shiftsDefault": {"M": "Mañana", "T": "Tarde", "N": "Noche", "LIB": "Libre", "DESC": "Descargo", "INCA": "Incapacidad"}, "helpHtml": "<div class=\"help-top\"><h3 id=\"helpTitle\">Ayuda - Cómo usar Rotación de Turno Pro</h3><button id=\"helpClose\" class=\"help-close\">Cerrar</button></div>\n<div class=\"muted\">Flujo recomendado: <b>1) Configura turnos</b> → <b>2) Carga personas</b> → <b>3) Asigna en Canvas</b> → <b>4) Revisa en Gantt/Calendario</b> → <b>5) Exporta/Imprime</b>.</div>\n<h4>Personas</h4><ul><li>Agrega personas en el panel izquierdo (Nombre, Cédula, Cargo, Área).</li><li>En <b>👥 Personal</b> puedes editar, buscar, activar/desactivar y eliminar.</li><li>Importación masiva: <b>👥 Personal → Importar CSV</b> (con vista previa) y luego aplicar.</li></ul>\n<h4>Turnos (Paleta)</h4><ul><li>Los turnos tienen: sigla, nombre, horario, horas y color.</li><li>Para asignar en Canvas pulsa <b>Usar</b> para definir el <b>Turno activo</b>.</li></ul>\n<h4>Canvas</h4><ul><li><b>Clic</b> = asigna el turno activo.</li><li><b>Doble clic</b> = horas personalizadas + nota/recordatorio.</li><li><b>Clic derecho</b> = Copiar / Pegar / Borrar.</li></ul>\n<h4>Zoom</h4><ul><li>Canvas: controles -/+ (10% por toque).</li><li>Gantt: controles -/+.</li></ul>\n<h4>Plantillas</h4><ul><li>Secuencia separada por comas (ej: <b>M,M,T,T,N,N,LIB,LIB</b>).</li><li>Aplicar por semanas o hasta una fecha fin.</li></ul>\n<h4>Gantt</h4><ul><li>Multiselección: <span class=\"help-kbd\">Ctrl</span>/<span class=\"help-kbd\">Cmd</span>.</li><li>Buscador + botones: Seleccionar todo / Limpiar / Actualizar.</li><li>Las barras muestran la letra del turno en negrita.</li></ul>\n<h4>Calendario + Calendario 2</h4><ul><li>Calendario 1 usa <b>Mes</b>. Calendario 2 usa <b>Mes 2</b> para comparar.</li><li>Ambos comparten selección de personas, buscador, botones y filtros.</li></ul>\n<h4>Dashboard</h4><ul><li>Horas por turno y total mensual por persona.</li></ul>\n<h4>Respaldo (local)</h4><ul><li><b>📤 Respaldo</b>: exporta un .json con tu información local.</li><li><b>📥 Importar</b>: importa un .json y lo guarda en este navegador (local).</li></ul>\n<h4>Guardar / Imprimir / Reiniciar</h4><ul><li><b>Guardar</b>: guarda en este navegador (localStorage).</li><li><b>Imprimir</b>: imprime la pestaña actual.</li><li><b>Reiniciar</b>: borra los datos locales del equipo/navegador actual.</li></ul>"}, "en": {"header": {"theme": "Theme", "save": "💾 Save", "print": "🖨️ Print", "reset": "♻️ Reset", "help": "Help", "allowCross": "Allow crossovers", "backup": "📤 Backup", "imp": "📥 Import"}, "tabs": {"canvas": "🗓️ Canvas", "gantt": "📊 Gantt", "calendar": "📅 Calendar", "dashboard": "📈 Dashboard", "personal": "👥 People"}, "labels": {"month": "Month", "month2": "Month 2", "peopleMulti": "People (Ctrl/Cmd multi-select)", "groupBy": "Group by", "viewBy": "View by", "value": "Value", "fatigue": "Fatigue alerts", "maxConsec": "Max consecutive days", "maxNights": "Max consecutive nights", "minRest": "Min rest (h)"}, "btns": {"selectAll": "Select all", "clear": "Clear", "refresh": "Refresh", "exportCsv": "Export schedules CSV", "addPerson": "＋ Add person"}, "ph": {"searchPerson": "Search person...", "searchPersonal": "Search by name, ID, role or area…", "name": "Name (e.g., Juan Perez)", "id": "ID (e.g., 73209524)", "role": "Role (e.g., Operator)", "area": "Area (e.g., Yard)"}, "weekdays": ["M", "T", "W", "T", "F", "S", "S"], "shiftsDefault": {"M": "Morning", "T": "Afternoon", "N": "Night", "LIB": "Off", "DESC": "Stand-down", "INCA": "Medical leave"}, "helpHtml": "<div class=\"help-top\"><h3 id=\"helpTitle\">Help - How to use Shift Rotation Pro</h3><button id=\"helpClose\" class=\"help-close\">Close</button></div>\n<div class=\"muted\">Suggested flow: <b>1) Configure shifts</b> → <b>2) Add people</b> → <b>3) Assign on Canvas</b> → <b>4) Review in Gantt/Calendar</b> → <b>5) Export/Print</b>.</div>\n<h4>People</h4><ul><li>Add people from the left panel (Name, ID, Role, Area).</li><li>In <b>👥 People</b> tab you can edit, search, enable/disable and delete.</li><li>Bulk import: <b>👥 People → Import CSV</b> (with preview) and then apply.</li></ul>\n<h4>Shifts (Palette)</h4><ul><li>Shifts have: code, name, time range, hours and color.</li><li>To assign on Canvas click <b>Use</b> to set the <b>Active shift</b>.</li></ul>\n<h4>Canvas</h4><ul><li><b>Click</b> = assign the active shift.</li><li><b>Double click</b> = custom hours + note/reminder.</li><li><b>Right click</b> = Copy / Paste / Clear.</li></ul>\n<h4>Zoom</h4><ul><li>Canvas: -/+ controls (10% steps).</li><li>Gantt: -/+ controls.</li></ul>\n<h4>Templates</h4><ul><li>Comma-separated sequence (e.g., <b>M,M,T,T,N,N,OFF,OFF</b>).</li><li>Apply by weeks or until an end date.</li></ul>\n<h4>Gantt</h4><ul><li>Multi-select: <span class=\"help-kbd\">Ctrl</span>/<span class=\"help-kbd\">Cmd</span>.</li><li>Search + buttons: Select all / Clear / Refresh.</li><li>Bars show the shift letter in bold.</li></ul>\n<h4>Calendar + Calendar 2</h4><ul><li>Calendar 1 uses <b>Month</b>. Calendar 2 uses <b>Month 2</b> to compare.</li><li>Both share people selection, search, buttons and filters.</li></ul>\n<h4>Dashboard</h4><ul><li>Hours per shift and monthly total per person.</li></ul>\n<h4>Local backup</h4><ul><li><b>📤 Backup</b>: exports a .json with your local data.</li><li><b>📥 Import</b>: imports a .json and stores it in this browser (local).</li></ul>\n<h4>Save / Print / Reset</h4><ul><li><b>Save</b>: stores in this browser (localStorage).</li><li><b>Print</b>: prints the current tab.</li><li><b>Reset</b>: clears local data on this device/browser.</li></ul>"}};
-
-  function setBtn(id, txt){ var b=document.getElementById(id); if(b) b.textContent=txt; }
-  function setTab(tab, txt){ var b=document.querySelector('.tab-btn[data-tab="'+tab+'"]'); if(b) b.textContent=txt; }
-  function setPH(id, txt){ var e=document.getElementById(id); if(e) e.placeholder=txt; }
-  function setLabelFor(id, prefix){
-    var c=document.getElementById(id); if(!c) return;
-    var lab=c.closest('label'); if(!lab) return;
-    var first=lab.childNodes && lab.childNodes.length? lab.childNodes[0]:null;
-    if(first && first.nodeType===3) first.nodeValue = prefix + ' ';
-    else lab.insertBefore(document.createTextNode(prefix + ' '), lab.firstChild);
+  let __targetKey = null;
+  function el(id){ return document.getElementById(id); }
+  function open(){
+    el('shiftPickerBackdrop').style.display='block';
+    el('shiftPicker').style.display='block';
+    try{ document.body.classList.add('__sheetOpen'); }catch(e){}
+  }
+  function close(){
+    el('shiftPickerBackdrop').style.display='none';
+    el('shiftPicker').style.display='none';
+    try{ document.body.classList.remove('__sheetOpen'); }catch(e){}
+    __targetKey=null;
   }
 
-  function applyWeekdays(){ try{ window.__rtp_weekdays = UI[lang].weekdays.slice(); }catch(e){} }
-
-  function translateDefaultShifts(){
-    try{
-      if(typeof STATE==='undefined' || !STATE || !STATE.shifts) return;
-      var map = UI[lang].shiftsDefault;
-      Object.keys(map).forEach(function(k){
-        var sh = STATE.shifts[k];
-        if(!sh || !sh.name) return;
-        var esName = UI.es.shiftsDefault[k];
-        var enName = UI.en.shiftsDefault[k];
-        if(sh.name===esName || sh.name===enName) sh.name = map[k];
+  function render(){
+    const grid = el('shiftPickerGrid');
+    if(!grid) return;
+    grid.innerHTML='';
+    const shifts = (STATE && STATE.shifts) ? Object.entries(STATE.shifts) : [];
+    shifts.forEach(([k,sh])=>{
+      const b=document.createElement('button');
+      b.type='button';
+      b.className='shift-btn';
+      b.style.background = sh.color;
+      b.style.color = (typeof bestTextColor==='function') ? bestTextColor(sh.color) : '#fff';
+      b.innerHTML = `<span class="k">${k}</span><span class="n">${sh.name||''}</span>`;
+      b.addEventListener('click', ()=>{
+        if(!__targetKey) return;
+        const cur = (STATE.asignaciones[__targetKey]||{shift:k,hours:null,note:null,remindAt:null});
+        cur.shift = k;
+        STATE.asignaciones[__targetKey] = cur;
+        save();
+        renderCanvas();
+        renderGantt();
+        renderCalendar();
+        if(window.renderCalendar2) window.renderCalendar2();
+        renderDash();
+        close();
       });
-      if(typeof renderLegend==='function') renderLegend();
-      if(typeof renderCanvas==='function') renderCanvas();
-      if(typeof renderGantt==='function') renderGantt();
-      if(typeof renderCalendar==='function') renderCalendar();
-      if(typeof window.renderCalendar2==='function') window.renderCalendar2();
-      if(typeof renderDash==='function') renderDash();
-      if(typeof save==='function') save();
-    }catch(e){}
+      grid.appendChild(b);
+    });
   }
 
-  function renderHelp(){
-    var hm=document.getElementById('helpModal');
-    if(hm) hm.innerHTML = UI[lang].helpHtml;
-  }
-
-  function applyUI(){
-    document.documentElement.lang = lang;
-    applyWeekdays();
-
-    setBtn('btnTema', UI[lang].header.theme);
-    setBtn('btnGuardar', UI[lang].header.save);
-    setBtn('btnImprimir', UI[lang].header.print);
-    setBtn('btnReset', UI[lang].header.reset);
-    setBtn('btnAyuda', UI[lang].header.help);
-    setBtn('btnBackupExport', UI[lang].header.backup);
-    setBtn('btnBackupImport', UI[lang].header.imp);
-
-    var chk=document.getElementById('chkCrucesGlobal');
-    if(chk){
-      var lab=chk.closest('label');
-      if(lab){
-        for(var i=0;i<lab.childNodes.length;i++){
-          if(lab.childNodes[i].nodeType===3){ lab.childNodes[i].nodeValue = ' ' + UI[lang].header.allowCross; break; }
-        }
-      }
-    }
-
-    setTab('canvas', UI[lang].tabs.canvas);
-    setTab('gantt', UI[lang].tabs.gantt);
-    setTab('calendar', UI[lang].tabs.calendar);
-    setTab('dashboard', UI[lang].tabs.dashboard);
-    setTab('personal', UI[lang].tabs.personal);
-
-    setPH('searchPersonal', UI[lang].ph.searchPersonal);
-    setPH('searchSelGantt', UI[lang].ph.searchPerson);
-    setPH('searchSelCal', UI[lang].ph.searchPerson);
-
-    setPH('inpPersona', UI[lang].ph.name);
-    setPH('inpCedula', UI[lang].ph.id);
-    setPH('inpCargo', UI[lang].ph.role);
-    setPH('inpArea', UI[lang].ph.area);
-    setBtn('btnAddPersona', UI[lang].btns.addPerson);
-
-    setLabelFor('mesCanvas', UI[lang].labels.month);
-    setLabelFor('mesGantt', UI[lang].labels.month);
-    setLabelFor('mesCalendar', UI[lang].labels.month);
-    setLabelFor('mesCalendar2', UI[lang].labels.month2);
-    setLabelFor('mesDash', UI[lang].labels.month);
-
-    setLabelFor('selPersonaGantt', UI[lang].labels.peopleMulti);
-    setLabelFor('selGrupoPor', UI[lang].labels.groupBy);
-    setLabelFor('selGrupoValor', UI[lang].labels.value);
-    setBtn('btnExportHorarios', UI[lang].btns.exportCsv);
-
-    setLabelFor('selPersonaCal', UI[lang].labels.peopleMulti);
-    setLabelFor('selCalGrupoPor', UI[lang].labels.viewBy);
-    setLabelFor('selCalGrupoValor', UI[lang].labels.value);
-
-    setLabelFor('chkFatiga', UI[lang].labels.fatigue);
-    setLabelFor('fatMaxConsec', UI[lang].labels.maxConsec);
-    setLabelFor('fatMaxNights', UI[lang].labels.maxNights);
-    setLabelFor('fatMinRest', UI[lang].labels.minRest);
-
-    document.querySelectorAll('.seltools button[data-act="all"]').forEach(function(b){ b.textContent = UI[lang].btns.selectAll; });
-    document.querySelectorAll('.seltools button[data-act="clear"]').forEach(function(b){ b.textContent = UI[lang].btns.clear; });
-    document.querySelectorAll('.seltools button[data-act="refresh"]').forEach(function(b){ b.textContent = UI[lang].btns.refresh; });
-
-    var bl=document.getElementById('btnLang');
-    if(bl) bl.textContent = (lang==='es' ? 'EN' : 'ES');
-
-    renderHelp();
-
-    try{ if(typeof renderCalendar==='function') renderCalendar(); }catch(e){}
-    try{ if(typeof window.renderCalendar2==='function') window.renderCalendar2(); }catch(e){}
-  }
-
-  // Backup (always localStorage)
-  function download(name, content){
-    var blob=new Blob([content],{type:'application/json;charset=utf-8'});
-    var url=URL.createObjectURL(blob);
-    var a=document.createElement('a');
-    a.href=url; a.download=name; a.click();
-    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
-  }
-  function exportBackup(){
-    var payload={app:'rotacion_turno_pro',version:'v0.2.2',exportedAt:new Date().toISOString(),storage:{
-      rotacion_turno_pro_v022: localStorage.getItem('rotacion_turno_pro_v022')||null,
-      rtp_theme_v022: localStorage.getItem('rtp_theme_v022')||null,
-      rtp_sel_ids_v022: localStorage.getItem('rtp_sel_ids_v022')||null,
-      rtp_canvas_zoom_v022: localStorage.getItem('rtp_canvas_zoom_v022')||null,
-      rtp_gantt_zoom_v022: localStorage.getItem('rtp_gantt_zoom_v022')||null,
-      rtp_lang_v022: localStorage.getItem('rtp_lang_v022')||'es'
-    }};
-    var fname = (lang==='es' ? 'respaldo_rotacion_turno_pro_v022_' : 'backup_shift_rotation_pro_v022_') + new Date().toISOString().slice(0,10) + '.json';
-    download(fname, JSON.stringify(payload,null,2));
-  }
-  function importBackupFile(file){
-    if(!file) return;
-    var rd=new FileReader();
-    rd.onload=function(){
-      try{
-        var payload=JSON.parse(String(rd.result||''));
-        if(!payload || !payload.storage || !payload.storage.rotacion_turno_pro_v022){
-          rtpAlert(lang==='en' ? 'Invalid backup file.' : 'Archivo de respaldo inválido.');
-          return;
-        }
-        Object.keys(payload.storage).forEach(function(k){
-          var v=payload.storage[k];
-          if(v==null) return;
-          try{ localStorage.setItem(k, String(v)); }catch(e){}
-        });
-        location.reload();
-      }catch(e){
-        rtpAlert(lang==='en' ? 'Could not import the backup.' : 'No se pudo importar el respaldo.');
-      }
-    };
-    rd.readAsText(file);
-  }
-
-  function toggleLang(){
-    lang = (lang==='es') ? 'en' : 'es';
-    try{ localStorage.setItem(LANG_KEY, lang); }catch(e){}
-    translateDefaultShifts();
-    applyUI();
-  }
+  window.openShiftPicker = function(key){
+    __targetKey = key;
+    render();
+    open();
+  };
 
   function init(){
-    var bl=document.getElementById('btnLang');
-    if(bl && !bl.__hook){ bl.__hook=true; bl.addEventListener('click', toggleLang); }
+    const bd = el('shiftPickerBackdrop');
+    const cl = el('shiftPickerClose');
+    const clearBtn = el('shiftPickerClear');
+    if(bd) bd.addEventListener('click', close);
+    if(cl) cl.addEventListener('click', close);
+    if(clearBtn) clearBtn.addEventListener('click', ()=>{
+      if(!__targetKey) return;
+      delete STATE.asignaciones[__targetKey];
+      save();
+      renderCanvas();
+      renderGantt();
+      renderCalendar();
+      if(window.renderCalendar2) window.renderCalendar2();
+      renderDash();
+      close();
+    });
 
-    var be=document.getElementById('btnBackupExport');
-    if(be && !be.__hook){ be.__hook=true; be.addEventListener('click', exportBackup); }
-    var bi=document.getElementById('btnBackupImport');
-    var fi=document.getElementById('fileBackup');
-    if(bi && fi && !bi.__hook){ bi.__hook=true; bi.addEventListener('click', function(){ fi.click(); }); }
-    if(fi && !fi.__hook){ fi.__hook=true; fi.addEventListener('change', function(e){ var f=e.target.files && e.target.files[0]; e.target.value=''; importBackupFile(f); }); }
-
-    applyUI();
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape' && el('shiftPicker') && el('shiftPicker').style.display==='block') close(); });
   }
 
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init, {once:true});
   else init();
+})();
+
+
+// ======= SERVICE_WORKER_REGISTER =======
+(function(){
+  try{
+    if('serviceWorker' in navigator){
+      window.addEventListener('load', function(){
+        navigator.serviceWorker.register('./service-worker.js', {scope: './'}).catch(function(){});
+      });
+    }
+  }catch(e){}
 })();
 </script>
 </body>

@@ -1,20 +1,8 @@
-# Rotación de Turno Pro (v0.2.2)
+# Rotación de Turno Pro (GitHub Pages + PWA)
 
-App web de un solo archivo para rotación de turnos (Canvas, Gantt, Calendario doble Mes/Mes 2). Funciona offline-friendly.
+Incluye:
+- Layout sin sidebar + pestaña 🏠 Inicio
+- Canvas con selector de turnos tipo bottom sheet (móvil)
+- PWA: manifest.json + service-worker.js + íconos
 
-## Idioma
-- Predeterminado: Español
-- Botón **EN/ES** traduce toda la interfaz, la ayuda (larga) y los mensajes emergentes.
-- No se traducen nombres propios de las personas.
-
-## Respaldo local
-- **📤 Respaldo** exporta un `.json` con el estado y preferencias.
-- **📥 Importar** carga el `.json` y lo guarda en `localStorage` del navegador actual (siempre local). Luego recarga.
-
-## GitHub Pages
-Sube estos archivos a un repo y activa Pages (Settings → Pages → main / root).
-
-> Los datos se guardan por navegador y por dominio (local y GitHub Pages son orígenes distintos).
-
-## Licencia
-MIT
+Publica en GitHub Pages: Settings → Pages → Deploy from a branch → main / root.
