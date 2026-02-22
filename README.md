@@ -1,8 +1,9 @@
-# Rotación de Turno Pro (GitHub Pages + PWA)
+# Rotación de Turno Pro (3 cambios + fix)
 
-Incluye:
-- Layout sin sidebar + pestaña 🏠 Inicio
-- Canvas con selector de turnos tipo bottom sheet (móvil)
-- PWA: manifest.json + service-worker.js + íconos
+- Calendario: números en negrilla.
+- Selector de turnos: modal centrado (no bottom sheet).
+- Ayuda: versión completa.
 
-Publica en GitHub Pages: Settings → Pages → Deploy from a branch → main / root.
+Incluye PWA: manifest.json + service-worker.js + icons.
+
+⚠️ Importante: La PWA NO funciona abriendo el archivo como file:// (Windows). Debes abrirla por http/https (GitHub Pages o un servidor local).

@@ -227,31 +227,15 @@ body.light .help-kbd{ background:#f1f5f9; }
 
 
 
+/* CAL DNUM BOLD */
+.cal-day .dnum{ font-weight: 800; }
+
+
 /* SHIFT PICKER */
 .shift-btn{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); cursor:pointer;}
 .shift-btn .k{font-weight:900;}
 .shift-btn .n{font-size:.9rem; opacity:.95;}
-
-/* SHIFT PICKER BOTTOM SHEET */
-#shiftPicker{ will-change: transform; }
-#shiftPickerHandle{ height:18px; }
-@media (max-width:768px){
-  #shiftPickerHandle{ display:block !important; }
-  #shiftPickerHandle:before{ content:''; display:block; width:52px; height:5px; border-radius:999px; margin:8px auto 4px; background: rgba(148,163,184,.65); }
-  body.__sheetOpen{ overflow:hidden; }
-  #shiftPicker{
-    left:0 !important; right:0 !important;
-    top:auto !important; bottom:0 !important;
-    width:100vw !important; max-width:none !important;
-    max-height:86vh !important;
-    transform: translateY(110%) !important;
-    border-radius: 16px 16px 0 0;
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
-    transition: transform .22s ease;
-  }
-  body.__sheetOpen #shiftPicker{ transform: translateY(0) !important; }
-  #shiftPickerGrid{ grid-template-columns:1fr !important; }
-}
+@media (max-width:520px){ #shiftPickerGrid{ grid-template-columns:1fr !important; } }
 
 </style>
 
@@ -475,46 +459,82 @@ body.light .help-kbd{ background:#f1f5f9; }
   
 
 <div id="helpBackdrop" class="help-backdrop"></div>
-<div id="helpModal" class="help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-  <div class="help-top">
-    <h3 id="helpTitle">Ayuda - Como usar Rotacion de Turno Pro</h3>
+<div id="helpModal" class="help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="help-top">
+    <h3 id="helpTitle">Ayuda - Cómo usar Rotación de Turno Pro</h3>
     <button id="helpClose" class="help-close">Cerrar</button>
   </div>
-  <div class="muted">Consejo: trabaja en Canvas para asignar, y usa Gantt/Calendario para revisar patrones y reportar.</div>
+  <div class="muted">Flujo recomendado: <b>1) Configura turnos</b> → <b>2) Carga personas</b> → <b>3) Asigna en Canvas</b> → <b>4) Revisa en Gantt/Calendario</b> → <b>5) Exporta/Imprime</b>.</div>
 
-  <h4>Canvas (Asignacion)</h4>
+  <h4>🏠 Inicio (Configuración)</h4>
   <ul>
-    <li>Elige un turno en la paleta con <b>Usar</b> y luego haz clic en una celda para asignarlo.</li>
-    <li>Doble clic en una celda para horas/nota. Clic derecho para copiar/pegar/borrar.</li>
+    <li>En esta pestaña encuentras <b>Personas</b>, <b>Plantillas</b> y <b>Turnos</b> (antes estaban en el panel izquierdo).</li>
+    <li>Tip: primero crea/edita turnos y personas; luego pasa a Canvas para asignar.</li>
   </ul>
 
-  <h4>Gantt y Calendario</h4>
+  <h4>Personas</h4>
   <ul>
-    <li>Selecciona personas (multiseleccion con <span class="help-kbd">Ctrl</span>/<span class="help-kbd">Cmd</span>).</li>
-    <li>El buscador filtra la lista a medida que escribes (nombre, cedula, cargo, area).</li>
-    <li>Botones: Seleccionar todo / Limpiar / Actualizar.</li>
+    <li>Agrega personas (Nombre, Cédula, Cargo, Área).</li>
+    <li>En <b>👥 Personal</b> puedes editar, buscar, activar/desactivar y eliminar.</li>
+    <li>Importación masiva: <b>👥 Personal → Importar CSV</b> (con vista previa) y luego aplicar.</li>
   </ul>
 
-  <h4>Personal</h4>
+  <h4>Turnos (Paleta)</h4>
   <ul>
-    <li>Edita datos y usa Importar CSV para cargar personal masivo.</li>
+    <li>Los turnos tienen: sigla, nombre, horario, horas y color.</li>
+    <li>Puedes crear turnos nuevos y ajustar colores; se reflejan en Canvas, Gantt y Calendarios.</li>
   </ul>
-</div>
 
+  <h4>Canvas (Asignación diaria)</h4>
+  <ul>
+    <li><b>Tocar/Clic</b> en una celda abre el <b>selector de turnos</b> (elige y asigna).</li>
+    <li><b>Pulsación larga</b> (en celular/tablet) abre menú contextual: Copiar/Pegar/Borrar, Asignar, Editar.</li>
+    <li><b>Clic derecho</b> (PC) abre el mismo menú contextual.</li>
+    <li>Editar horas/nota: desde el menú contextual → <b>✏️ Editar horas/nota…</b>.</li>
+  </ul>
 
-<div id="shiftPickerBackdrop" class="help-backdrop" style="z-index:240"></div>
-<div id="shiftPicker" class="help-modal" role="dialog" aria-modal="true" aria-labelledby="shiftPickerTitle" style="z-index:250; max-width:520px">
-  <div style="display:none" id="shiftPickerHandle" aria-hidden="true"></div>
-  <div class="help-top">
-    <h3 id="shiftPickerTitle">Seleccionar turno</h3>
-    <button id="shiftPickerClose" class="help-close">Cerrar</button>
-  </div>
-  <div class="muted" id="shiftPickerSub" style="margin-top:-6px">Toca un turno para asignarlo a la celda.</div>
-  <div id="shiftPickerGrid" class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px"></div>
-  <div class="row" style="justify-content:flex-end; margin-top:10px">
-    <button id="shiftPickerClear" class="danger">🗑️ Borrar celda</button>
-  </div>
-</div>
+  <h4>Zoom</h4>
+  <ul>
+    <li>Canvas: controles <b>- / +</b> para acercar/alejar.</li>
+    <li>Gantt: controles <b>- / +</b> en la barra superior.</li>
+  </ul>
+
+  <h4>Plantillas</h4>
+  <ul>
+    <li>Crea una plantilla con secuencia separada por comas (ej: <b>M,M,T,T,N,N,LIB,LIB</b>).</li>
+    <li>Aplica por <b>semanas</b> o <b>hasta</b> una fecha fin.</li>
+  </ul>
+
+  <h4>Gantt</h4>
+  <ul>
+    <li>Multiselección con <span class="help-kbd">Ctrl</span>/<span class="help-kbd">Cmd</span>.</li>
+    <li>Buscador + botones: Seleccionar todo / Limpiar / Actualizar.</li>
+    <li>Las barras muestran la letra del turno en negrita.</li>
+    <li>Filtros por Área/Cargo (si están activos) afectan la lista de personas.</li>
+  </ul>
+
+  <h4>Calendario + Calendario 2</h4>
+  <ul>
+    <li>Calendario 1 usa <b>Mes</b>. Calendario 2 usa <b>Mes 2</b> para comparar.</li>
+    <li>Ambos calendarios comparten selección de personas, buscador, botones y filtros.</li>
+  </ul>
+
+  <h4>Dashboard</h4>
+  <ul>
+    <li>Horas por turno y total mensual por persona.</li>
+  </ul>
+
+  <h4>Guardar / Imprimir / Reiniciar</h4>
+  <ul>
+    <li><b>Guardar</b>: guarda en este navegador (localStorage).</li>
+    <li><b>Imprimir</b>: imprime la pestaña actual.</li>
+    <li><b>Reiniciar</b>: borra los datos locales del equipo/navegador actual.</li>
+  </ul>
+
+  <h4>Respaldo (si está habilitado)</h4>
+  <ul>
+    <li><b>📤 Respaldo</b>: exporta un .json con tu información local.</li>
+    <li><b>📥 Importar</b>: importa un .json y lo guarda en este navegador (local).</li>
+  </ul></div>
 
 <div id="toast" class="toast"></div>
 
@@ -1335,15 +1355,16 @@ const openCtxMenu = (e, key) =>{ e.preventDefault(); ctxTargetKey = key; const m
 (function(){
   let __targetKey = null;
   function el(id){ return document.getElementById(id); }
+  function safeShow(id, show){ var e=el(id); if(!e) return false; e.style.display = show ? 'block' : 'none'; return true; }
+
   function open(){
-    el('shiftPickerBackdrop').style.display='block';
-    el('shiftPicker').style.display='block';
-    try{ document.body.classList.add('__sheetOpen'); }catch(e){}
+    // Si faltan elementos, no explotar
+    if(!safeShow('shiftPickerBackdrop', true)) return;
+    safeShow('shiftPicker', true);
   }
   function close(){
-    el('shiftPickerBackdrop').style.display='none';
-    el('shiftPicker').style.display='none';
-    try{ document.body.classList.remove('__sheetOpen'); }catch(e){}
+    safeShow('shiftPickerBackdrop', false);
+    safeShow('shiftPicker', false);
     __targetKey=null;
   }
 
@@ -1399,7 +1420,6 @@ const openCtxMenu = (e, key) =>{ e.preventDefault(); ctxTargetKey = key; const m
       renderDash();
       close();
     });
-
     document.addEventListener('keydown', (e)=>{ if(e.key==='Escape' && el('shiftPicker') && el('shiftPicker').style.display==='block') close(); });
   }
 
@@ -1419,5 +1439,19 @@ const openCtxMenu = (e, key) =>{ e.preventDefault(); ctxTargetKey = key; const m
   }catch(e){}
 })();
 </script>
+
+<div id="shiftPickerBackdrop" class="help-backdrop" style="z-index:240"></div>
+<div id="shiftPicker" class="help-modal" role="dialog" aria-modal="true" aria-labelledby="shiftPickerTitle" style="z-index:250; max-width:520px; display:none">
+  <div class="help-top">
+    <h3 id="shiftPickerTitle">Seleccionar turno</h3>
+    <button id="shiftPickerClose" class="help-close">Cerrar</button>
+  </div>
+  <div class="muted" id="shiftPickerSub" style="margin-top:-6px">Toca un turno para asignarlo a la celda.</div>
+  <div id="shiftPickerGrid" class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px"></div>
+  <div class="row" style="justify-content:flex-end; margin-top:10px">
+    <button id="shiftPickerClear" class="danger">🗑️ Borrar celda</button>
+  </div>
+</div>
+
 </body>
 </html>
