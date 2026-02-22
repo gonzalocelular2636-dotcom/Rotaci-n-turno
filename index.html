@@ -1,0 +1,1445 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rotación de Turno Pro — v0.2.2</title>
+  <style>
+    :root{
+      --bg:#0f172a;           /* slate-900 */
+      --panel:#111827;        /* gray-900 */
+      --muted:#1f2937;        /* gray-800 */
+      --text:#e5e7eb;         /* gray-200 */
+      --sub:#9ca3af;          /* gray-400 */
+      --accent:#22d3ee;       /* cyan-400 */
+      --ok:#22c55e;           /* green-500 */
+      --warn:#f59e0b;         /* amber-500 */
+      --err:#ef4444;          /* red-500 */
+      --card:#0b1222;         /* custom */
+      --border:#263147;       /* custom */
+    }
+    * { box-sizing: border-box }
+    html,body{ height:100%; }
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background:linear-gradient(180deg,#0b1020,#0d1224 35%,#0e1327);
+      color:var(--text);
+    }
+    header{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:12px 16px; border-bottom:1px solid var(--border); background:rgba(17,24,39,.6); backdrop-filter: blur(6px);
+      position:sticky; top:0; z-index: 20;
+    }
+    .brand{ display:flex; gap:12px; align-items:center }
+    .brand .logo{ width:34px; height:34px; border-radius:8px; background:linear-gradient(135deg,#6d28d9,#22d3ee); display:grid; place-items:center; font-weight:700 }
+    .brand .title{ font-size:1.05rem; font-weight:700 }
+    .actions{ display:flex; gap:8px; flex-wrap:wrap; align-items:center }
+    button, select, input, textarea{
+      background:#0e1629; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:.93rem;
+    }
+    button{ cursor:pointer; transition:.2s ease; }
+    button:hover{ transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.25) }
+    .primary{ background: linear-gradient(135deg,#22d3ee33,#22d3ee22); border-color:#22d3ee55 }
+    .danger{ border-color: #ef444455; background: #3b0d0d }
+    main{
+      display:grid; grid-template-columns: 340px 1fr; gap:16px; padding:16px; max-width: 1400px; margin: 0 auto;
+    }
+    aside{
+      background: linear-gradient(180deg,#0c1324,#0c152b); border:1px solid var(--border); border-radius:12px; padding:12px; position:sticky; top:74px; height: calc(100dvh - 90px); overflow:auto
+    }
+    .panel{
+      background: linear-gradient(180deg,#0c1324,#0c152b); border:1px solid var(--border); border-radius:12px; padding:12px
+    }
+    h2{ font-size:1rem; margin:6px 0 10px 0 }
+    h3{ font-size:.95rem; margin:8px 0 }
+    .row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+    .col{ display:flex; flex-direction:column; gap:8px }
+    .muted{ color: var(--sub) }
+    .grid{ display:grid; gap:8px }
+    .pill{ padding:4px 8px; border-radius:999px; font-size:.8rem; border:1px solid var(--border); background:#0e1629 }
+
+    /* Personas: mejor flujo de alta */
+    .person-form{ display:grid; grid-template-columns: 1fr 1fr; gap:8px }
+    .person-form .full{ grid-column: 1 / -1 }
+
+    /* Shift palette */
+    .palette{ display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:8px }
+    .shift-card{ border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#0c152b }
+    .shift-head{ padding:8px; display:flex; align-items:center; justify-content:space-between; color:#0b1020; font-weight:700 }
+    .shift-body{ padding:8px; display:grid; grid-template-columns: 1fr 1fr; gap:6px; font-size:.86rem }
+    .chip{ border:1px solid var(--border); background:#0e1629; border-radius:8px; padding:4px 6px }
+
+    /* Canvas (tabla) */
+    .canvas-wrap{ overflow:auto; }
+    table.canvas{ border-collapse: separate; border-spacing: 0; width:100%; min-width:900px }
+    .canvas th, .canvas td{ border:1px solid var(--border); padding:6px 8px; text-align:center; font-size:.9rem }
+    .canvas th{ position:sticky; top:0; background:#091025; z-index:1 }
+    .canvas .name{ text-align:left; position:sticky; left:0; background:#091025; z-index:2; min-width:240px }
+    .cell{ cursor:pointer; min-width:42px; height:34px; position:relative }
+    .cell .note{ position:absolute; right:2px; bottom:1px; font-size:.75rem; opacity:.8 }
+    .cell input.hours{ position:absolute; left:2px; bottom:2px; width:38px; font-size:.75rem; background:#00000055; border:1px solid #ffffff33; border-radius:6px; padding:1px 4px; display:none }
+
+    .legend{ display:flex; gap:8px; flex-wrap:wrap }
+
+    /* Tabs */
+    .tabs{ display:flex; gap:8px; padding:8px }
+    .tab-btn{ padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:#0e1629 }
+    .tab-btn.active{ outline:2px solid var(--accent) }
+
+    /* Gantt */
+    .gantt{ overflow:auto; }
+    .gantt-controls{ display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+    .gantt-row{ display:grid; grid-template-columns: 260px 1fr; gap:8px; align-items:center; margin-bottom:8px }
+    .gantt-barline{ position:relative; height:32px; background:#0a1325; border:1px dashed #23304a; border-radius:8px; min-width:800px }
+    .bar{ position:absolute; top:4px; height:24px; border-radius:6px; border:1px solid #00000033; box-shadow: inset 0 0 0 1px #ffffff26 }
+
+    /* Calendario mensual */
+    .calendar{ display:grid; grid-template-columns: repeat(7, 1fr); gap:8px }
+    .cal-day{ border:1px solid var(--border); border-radius:10px; min-height:90px; padding:6px; background:#0a1427; position:relative }
+    .cal-day .dnum{ position:absolute; top:6px; right:8px; font-size:.78rem; color:var(--sub) }
+    .cal-badge{ display:inline-block; margin-top:4px; padding:2px 6px; border-radius:6px; font-size:.72rem; font-weight:600; }
+
+    /* Personal (tabla) */
+    .twrap{ overflow:auto }
+    table.list{ width:100%; border-collapse:separate; border-spacing:0; min-width:780px }
+    .list th, .list td{ border:1px solid var(--border); padding:8px; font-size:.9rem; text-align:left }
+    .list th{ background:#0b152a; position:sticky; top:0; z-index:1 }
+    .list input{ width:100%; padding:6px 8px; background:#0e1629; border:1px solid var(--border); border-radius:6px; color:var(--text) }
+    .list .actions{ display:flex; gap:6px }
+    .toolbar{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px }
+    .toolbar input{ width:260px }
+    .sort-btn{ border:1px solid var(--border); padding:6px 8px; border-radius:8px; background:#0e1629 }
+
+    /* Context menu */
+    .ctx-menu{ position:fixed; z-index:100; background:#0b152a; border:1px solid var(--border); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.35); display:none; overflow:hidden }
+    .ctx-menu button{ display:block; width:100%; text-align:left; padding:8px 12px; border:0; background:transparent }
+    .ctx-menu button:hover{ background:#13203a }
+
+    /* Toasts */
+    .toast{ position:fixed; right:16px; bottom:16px; background:#09152b; border:1px solid var(--border); border-left:4px solid var(--accent); padding:10px 12px; border-radius:10px; z-index:110; display:none }
+    .toast.warn{ border-left-color: var(--warn) }
+    .toast.err{ border-left-color: var(--err) }
+
+    /* Print */
+    @media print{
+      header, aside, .tabs, .actions, .ctx-menu{ display:none !important }
+      main{ grid-template-columns: 1fr }
+      .panel{ break-inside: avoid }
+    }
+  
+
+/* THEME TOGGLE */
+body.light{
+  --bg:#f8fafc;
+  --panel:#ffffff;
+  --muted:#f1f5f9;
+  --text:#0f172a;
+  --sub:#475569;
+  --accent:#0891b2;
+  --ok:#16a34a;
+  --warn:#d97706;
+  --err:#dc2626;
+  --card:#ffffff;
+  --border:#cbd5e1;
+}
+
+/* LIGHT THEME - UNIFORM OVERRIDES */
+body.light{ background: linear-gradient(180deg,#ffffff,#f8fafc 45%,#f1f5f9); color: var(--text); }
+body.light header{ background: rgba(255,255,255,.92); border-bottom-color: var(--border); }
+body.light aside, body.light .panel{ background:#ffffff; box-shadow: 0 1px 0 rgba(15,23,42,.06); }
+body.light button, body.light select, body.light input, body.light textarea{ background:#ffffff; color:var(--text); border-color:var(--border); }
+body.light .primary{ background: linear-gradient(135deg, rgba(8,145,178,.14), rgba(8,145,178,.08)); border-color: rgba(8,145,178,.35); }
+body.light .danger{ background:#fff1f2; border-color: rgba(220,38,38,.35); }
+body.light .pill, body.light .chip{ background:#f8fafc; }
+body.light .canvas th, body.light .canvas .name{ background:#f8fafc; }
+body.light .list th{ background:#f8fafc; }
+body.light .tab-btn{ background:#ffffff; }
+body.light .ctx-menu{ background:#ffffff; }
+body.light .ctx-menu button:hover{ background:#f1f5f9; }
+body.light .toast{ background:#ffffff; }
+body.light .gantt-barline{ background:#ffffff; border-color: rgba(203,213,225,.85); }
+body.light .cal-day{ background:#ffffff; box-shadow: 0 1px 0 rgba(15,23,42,.06); }
+
+/* CSV MODAL */
+.csv-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; z-index:200; }
+.csv-modal{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(920px, 96vw); max-height:86vh; overflow:auto;
+  background: linear-gradient(180deg,#0c1324,#0c152b); border:1px solid var(--border); border-radius:12px; padding:12px; z-index:210; display:none; }
+body.light .csv-modal{ background:#ffffff; }
+.csv-modal h3{ margin:0 0 8px 0; font-size:1rem; }
+.csv-modal .bar{ display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:8px }
+.csv-tag{ display:inline-block; font-size:.78rem; padding:3px 8px; border-radius:999px; border:1px solid var(--border); }
+.csv-tag.new{ border-color:#22c55e66; color:#22c55e }
+.csv-tag.upd{ border-color:#eab30866; color:#eab308 }
+.csv-tag.skip{ border-color:#94a3b866; color:#94a3b8 }
+.csv-tag.err{ border-color:#ef444466; color:#ef4444 }
+.csv-modal table{ width:100%; border-collapse:separate; border-spacing:0; }
+.csv-modal th,.csv-modal td{ border:1px solid var(--border); padding:6px; font-size:.9rem; }
+.csv-modal th{ background:#0b152a; position:sticky; top:0; z-index:1 }
+body.light .csv-modal th{ background:#f8fafc; }
+.csv-modal .footer{ display:flex; justify-content:flex-end; gap:8px; margin-top:10px; flex-wrap:wrap }
+
+/* FATIGA VISUAL */
+.fat-pill{ display:inline-block; padding:2px 6px; border-radius:999px; border:1px solid var(--border); font-size:.78rem; margin-left:6px; }
+.fat-ok{ color: var(--ok); border-color: #22c55e66; }
+.fat-warn{ color: var(--warn); border-color: #f59e0b66; }
+.fat-crit{ color: var(--err); border-color: #ef444466; }
+.gantt-row.fat-warn-row{ outline:2px solid #f59e0b55; border-radius:10px; padding:4px; }
+.gantt-row.fat-crit-row{ outline:2px solid #ef444455; border-radius:10px; padding:4px; }
+
+/* Gantt bar text */
+.bar{ display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.78rem; letter-spacing:.2px; }
+
+
+
+/* Selector search + tools */
+.sel-search{ width:220px; max-width:60vw; }
+.seltools{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.seltools button{ padding:6px 10px; font-size:.9rem; cursor:pointer; }
+
+/* HELP MODAL */
+.help-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; z-index:220; }
+.help-modal{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(980px, 96vw); max-height:86vh; overflow:auto;
+  background:#0c152b; border:1px solid var(--border); border-radius:12px; padding:14px; z-index:230; display:none; }
+body.light .help-modal{ background:#ffffff; }
+.help-modal h3{ margin:0 0 10px 0; font-size:1.05rem; }
+.help-modal h4{ margin:14px 0 6px 0; font-size:.98rem; }
+.help-modal .help-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }
+.help-modal .help-close{ margin-left:auto; }
+.help-kbd{ display:inline-block; padding:1px 6px; border-radius:6px; border:1px solid var(--border); background:rgba(148,163,184,.14); font-size:.82rem; }
+body.light .help-kbd{ background:#f1f5f9; }
+
+
+
+/* CANVAS ZOOM */
+#zoomPill{ display:inline-flex; align-items:center; gap:8px; }
+#zoomPill button{ padding:2px 8px; line-height:1; font-weight:800; }
+#zoomPill #zoomLabel{ min-width:52px; text-align:center; }
+
+/* GANTT ZOOM */
+#zoomGanttPill{ display:inline-flex; align-items:center; gap:8px; }
+#zoomGanttPill button{ padding:2px 8px; line-height:1; font-weight:800; }
+#zoomGanttPill #zoomGanttLabel{ min-width:52px; text-align:center; }
+
+/* Gantt bar text (bold) */
+#gantt .bar{ display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.78rem; letter-spacing:.2px; }
+
+
+
+/* BACKUP + LANG */
+#btnLang{ min-width:56px; }
+</style>
+</head>
+<body class="light">
+  <header>
+    <div class="brand">
+      <div class="logo">RP</div>
+      <div>
+        <div class="title">Rotación de Turno Pro</div>
+        <div class="muted" style="font-size:.8rem">v0.2.2 — Gestión de Personal (pestaña con tabla + buscador), cédula, mejoras UX</div>
+      </div>
+    </div>
+    <div class="actions">
+      <label class="row" title="Si está activado, no se señalarán conflictos de cruces entre turnos"><input type="checkbox" id="chkCrucesGlobal"> Permitir cruces</label>
+      <button id="btnTema">Tema</button>
+      <button id="btnLang" title="Cambiar idioma">EN</button>
+ <button id="btnGuardar" class="primary">💾 Guardar</button>
+      <button id="btnBackupExport" title="Exportar respaldo (.json)">📤 Respaldo</button>
+      <button id="btnBackupImport" title="Importar respaldo (.json)">📥 Importar</button>
+      <input id="fileBackup" type="file" accept="application/json,.json" style="display:none">
+      <button id="btnImprimir">🖨️ Imprimir</button>
+      <button id="btnReset" class="danger">♻️ Reiniciar</button>
+ <button id="btnAyuda" title="Guia rapida">Ayuda</button>
+    </div>
+  </header>
+
+  <main>
+    <aside>
+      <h2>Personas</h2>
+      <div class="person-form">
+        <input id="inpPersona" class="full" type="text" placeholder="Nombre (ej. Juan Pérez)" />
+        <input id="inpCedula"  type="text" placeholder="Cédula (ej. 73209524)" />
+        <input id="inpCargo"   type="text" placeholder="Cargo (ej. Operador)" />
+        <input id="inpArea"    type="text" placeholder="Área (ej. Patio)" />
+        <button id="btnAddPersona" class="full">＋ Agregar persona</button>
+      </div>
+      <div class="muted" style="margin-top:6px">Gestiona el detalle y edición en la pestaña <b>👥 Personal</b>.</div>
+
+      <hr style="border-color:var(--border)">
+
+      <h2>Plantillas</h2>
+      <div id="plantillas" class="grid" style="gap:6px"></div>
+      <div class="row">
+        <input id="inpPlantillaNombre" type="text" placeholder="Nombre (ej. Clásico 3×8)" />
+        <input id="inpPlantillaSecuencia" type="text" placeholder="Secuencia (M,M,T,T,N,N,LIB,LIB)" />
+        <button id="btnAddPlantilla">＋</button>
+      </div>
+      <div class="col" style="margin-top:8px">
+        <label class="row" style="gap:6px">Plantilla
+          <select id="selPlantillaTpl"></select>
+        </label>
+        <label class="row" style="gap:6px">Persona
+          <select id="selPersonaTpl"></select>
+        </label>
+        <div class="row" style="gap:12px">
+          <label>Inicio <input id="tplInicio" type="date"></label>
+          <label><input type="radio" name="tplModo" value="semanas" checked> Por semanas</label>
+          <label>Semanas <input id="tplSemanas" type="number" min="1" value="4" style="width:90px"></label>
+        </div>
+        <div class="row" style="gap:12px">
+          <label><input type="radio" name="tplModo" value="hasta"> Hasta</label>
+          <label>Fin <input id="tplFin" type="date"></label>
+        </div>
+        <button id="btnAplicarTpl" class="primary">Aplicar plantilla</button>
+      </div>
+      <hr style="border-color:var(--border)">
+
+      <h2>Turnos</h2>
+      <div id="palette" class="palette"></div>
+      <div class="row" style="margin-top:6px">
+        <input id="inpSigla" type="text" placeholder="Sigla (ej. A)" style="width:70px">
+        <input id="inpNombre" type="text" placeholder="Nombre (ej. Turno A)">
+        <input id="inpIni" type="time" value="08:00" style="width:120px">
+        <input id="inpFin" type="time" value="16:00" style="width:120px">
+        <input id="inpHoras" type="number" step="0.5" min="0" value="8" style="width:90px">
+        <input id="inpColor" type="color" value="#facc15" style="width:56px;height:40px;padding:0;border:none">
+        <button id="btnAddShift">＋</button>
+      </div>
+    </aside>
+
+    <section class="col" style="gap:12px">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="canvas">🗓️ Canvas</button>
+        <button class="tab-btn" data-tab="gantt">📊 Gantt</button>
+        <button class="tab-btn" data-tab="calendar">📅 Calendario</button>
+        <button class="tab-btn" data-tab="dashboard">📈 Dashboard</button>
+        <button class="tab-btn" data-tab="personal">👥 Personal</button>
+      </div>
+
+      <div id="tab-canvas" class="panel">
+        <div class="row" style="justify-content:space-between">
+          <div class="row">
+            <label>Mes <input type="month" id="mesCanvas"></label>
+            <span class="pill">Turno activo: <b id="turnoActivo">(ninguno)</b></span>
+          <span class="pill" id="zoomPill" title="Zoom del Canvas"><button type="button" id="btnZoomOut" aria-label="Alejar">-</button><b id="zoomLabel">100%</b><button type="button" id="btnZoomIn" aria-label="Acercar">+</button></span>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="canvas-wrap">
+          <table class="canvas" id="canvas"></table>
+        </div>
+      </div>
+
+      <div id="tab-gantt" class="panel" style="display:none">
+        <div class="gantt-controls">
+          <label>Mes <input type="month" id="mesGantt"></label>
+      <span class="pill" id="zoomGanttPill" title="Zoom del Gantt"><button type="button" id="btnZoomOutGantt" aria-label="Alejar Gantt">-</button><b id="zoomGanttLabel">100%</b><button type="button" id="btnZoomInGantt" aria-label="Acercar Gantt">+</button></span>
+          <label>Personas (Ctrl/Cmd para multi)
+            <select id="selPersonaGantt" multiple size="4"></select>
+          </label>
+ <input id="searchSelGantt" class="sel-search" type="search" placeholder="Buscar persona..." data-sel="gantt" />
+ <div class="seltools">
+   <button type="button" data-act="all" data-sel="gantt">Seleccionar todo</button>
+   <button type="button" data-act="clear" data-sel="gantt">Limpiar</button>
+   <button type="button" data-act="refresh" data-sel="gantt">Actualizar</button>
+ </div>
+          <label class="row" style="gap:6px">Alertas fatiga <input type="checkbox" id="chkFatiga" checked></label>
+  <label class="row" style="gap:6px">Max dias seguidos <input type="number" id="fatMaxConsec" min="1" value="6" style="width:70px"></label>
+  <label class="row" style="gap:6px">Max noches seguidas <input type="number" id="fatMaxNights" min="1" value="3" style="width:70px"></label>
+  <label class="row" style="gap:6px">Min descanso (h) <input type="number" id="fatMinRest" min="0" step="0.5" value="11" style="width:70px"></label>
+  <span class="pill" id="fatSummary">Fatiga: --</span>
+  <span style="flex-basis:100%; height:0"></span>
+  <label class="row" style="gap:6px">Agrupar por <select id="selGrupoPor"><option value="area">Area</option><option value="cargo">Cargo (cuadrilla)</option></select></label>
+  <label class="row" style="gap:6px">Valor <select id="selGrupoValor"></select></label>
+  <button id="btnExportHorarios" class="primary">Exportar horarios CSV</button>
+</div>
+        <div id="gantt" class="gantt" style="margin-top:8px"></div>
+      </div>
+
+      <div id="tab-calendar" class="panel" style="display:none">
+        <div class="row" style="gap:10px; flex-wrap:wrap">
+          <label>Mes <input type="month" id="mesCalendar"></label>
+          <label>Mes 2 <input type="month" id="mesCalendar2"></label>
+          <label>Personas (Ctrl/Cmd para multi)
+            <select id="selPersonaCal" multiple size="4"></select>
+          </label>
+ <input id="searchSelCal" class="sel-search" type="search" placeholder="Buscar persona..." data-sel="cal" />
+ <div class="seltools">
+   <button type="button" data-act="all" data-sel="cal">Seleccionar todo</button>
+   <button type="button" data-act="clear" data-sel="cal">Limpiar</button>
+   <button type="button" data-act="refresh" data-sel="cal">Actualizar</button>
+ </div>
+          <span style="flex-basis:100%; height:0"></span>
+  <label class="row" style="gap:6px">Ver por <select id="selCalGrupoPor"><option value="area">Area</option><option value="cargo">Cargo (cuadrilla)</option></select></label>
+  <label class="row" style="gap:6px">Valor <select id="selCalGrupoValor"></select></label>
+  <span class="pill" id="calSummary">Filtro: (Todos)</span>
+</div>
+        <div id="calendar" class="calendar" style="margin-top:8px"></div>
+        <div id="calendar2" class="calendar" style="margin-top:14px"></div>
+      </div>
+
+      <div id="tab-dashboard" class="panel" style="display:none">
+        <div class="row">
+          <label>Mes <input type="month" id="mesDash"></label>
+        </div>
+        <div id="dash" class="grid" style="gap:6px; margin-top:8px"></div>
+      </div>
+
+      <div id="tab-personal" class="panel" style="display:none">
+        <div class="toolbar">
+          <input id="searchPersonal" type="search" placeholder="Buscar por nombre, cédula, cargo o área…" />
+          <button class="sort-btn" data-sort="name">Ordenar por Nombre</button>
+          <button class="sort-btn" data-sort="cedula">Ordenar por Cédula</button>
+           <button id="btnImportCSV" title="Importar personas desde CSV">Importar CSV</button> <button id="btnPlantillaCSV" title="Descargar plantilla CSV">Plantilla CSV</button> <input id="fileCSV" type="file" accept=".csv,text/csv" style="display:none"> <span class="muted" id="countPersonal"></span>
+        </div>
+        <div class="twrap">
+          <table class="list" id="tblPersonal">
+            <thead>
+              <tr>
+                <th style="width:26%">Nombre</th>
+                <th style="width:18%">Cédula</th>
+                <th style="width:20%">Cargo</th>
+                <th style="width:20%">Área</th>
+                <th style="width:8%">Activo</th>
+                <th style="width:8%">Acciones</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+<div id="csvBackdrop" class="csv-backdrop"></div>
+<div id="csvModal" class="csv-modal" role="dialog" aria-modal="true" aria-labelledby="csvTitle">
+  <div class="bar">
+    <h3 id="csvTitle">Vista previa de importacion CSV (Personal)</h3>
+    <div class="row" style="gap:6px">
+      <span id="csvCount" class="pill">0 filas</span>
+      <span id="csvNew" class="csv-tag new">Nuevas: 0</span>
+      <span id="csvUpd" class="csv-tag upd">Actualiza: 0</span>
+      <span id="csvSkip" class="csv-tag skip">Omitidas: 0</span>
+      <span id="csvErr" class="csv-tag err">Errores: 0</span>
+    </div>
+  </div>
+  <div class="muted" style="margin:-2px 0 8px 0; font-size:.88rem">Columnas: name/nombre, cedula, cargo, area, active/activo (id opcional).</div>
+  <div style="overflow:auto; max-height:58vh">
+    <table id="csvPreviewTbl">
+      <thead>
+        <tr>
+          <th>#</th><th>Estado</th><th>Nombre</th><th>Cedula</th><th>Cargo</th><th>Area</th><th>Activo</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="footer">
+    <button id="csvCancel">Cancelar</button>
+    <button id="csvApply" class="primary">Aplicar importacion</button>
+  </div>
+</div>
+
+
+  
+
+<div id="helpBackdrop" class="help-backdrop"></div>
+<div id="helpModal" class="help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle"></div>
+<div id="toast" class="toast"></div>
+
+  <!-- Menú contextual (Canvas) -->
+  <div id="ctxMenu" class="ctx-menu">
+    <button data-action="copiar">📋 Copiar turno</button>
+    <button data-action="pegar">📥 Pegar turno</button>
+    <button data-action="borrar">🗑️ Borrar</button>
+  </div>
+
+  <script>
+  // ======= Utilidades =======
+  const $ = (sel, el=document) => el.querySelector(sel);
+  const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+  // Fecha local (sin desplazar a UTC)
+  const fmtDateKey = (d) => { const y=d.getFullYear(); const m=String(d.getMonth()+1).padStart(2,'0'); const dd=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${dd}`; }
+  const parseInputDate = (str) => { if(!str) return null; const [y,m,d] = str.split('-').map(Number); return new Date(y,(m||1)-1,d||1); }
+  const monthBounds = (ym) => { const [y,m] = ym.split('-').map(Number); const first = new Date(y,m-1,1); const last = new Date(y,m,0); return {first,last,days:last.getDate()}; }
+  const showToast = (msg, type='info', ms=3000) => { const t=$('#toast'); t.textContent = __rtpTrMsg(msg); t.className = 'toast ' + (type==='warn'?'warn':type==='err'?'err':''); t.style.display='block'; setTimeout(()=> t.style.display='none', ms); }
+  const notify = async (title, body) => { try{ if (Notification?.permission === 'granted') new Notification(title,{ body }); else if (Notification && Notification.permission !== 'denied'){ const p = await Notification.requestPermission(); if (p==='granted') new Notification(title,{ body }); } }catch(e){} }
+  const hexToRgb = (hex) => { const h=hex.replace('#',''); const bigint=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16); return { r:(bigint>>16)&255, g:(bigint>>8)&255, b:bigint&255 }; }
+  const bestTextColor = (bgHex) => { try{ const {r,g,b}=hexToRgb(bgHex); const L=(0.2126*(r/255)+0.7152*(g/255)+0.0722*(b/255)); return L>0.6?'#0b0f1a':'#ffffff'; }catch(e){ return '#ffffff'; } }
+
+  
+
+// ======= I18N POPUP HELPERS =======
+function __rtpGetLang(){
+  try{ return localStorage.getItem('rtp_lang_v022') || 'es'; }catch(e){ return 'es'; }
+}
+function __rtpTrMsg(msg){
+  var lang = __rtpGetLang();
+  if(lang !== 'en') return msg;
+  var M = {"Ingresa nombre.": "Enter a name.", "Ingresa sigla.": "Enter a code.", "La sigla ya existe.": "That code already exists.", "Selecciona un turno en la paleta (Usar).": "Select a shift in the palette (Use).", "Cambios guardados.": "Changes saved.", "¿Reiniciar datos locales?": "Reset local data?", "¿Eliminar esta persona?": "Delete this person?", "Completa nombre y secuencia.": "Fill in name and sequence.", "Selecciona persona, plantilla e inicio.": "Select person, template and start date.", "Plantilla no encontrada.": "Template not found.", "Plantilla CSV descargada.": "CSV template downloaded.", "No se pudo leer el CSV.": "Could not read the CSV.", "CSV vacio.": "Empty CSV.", "CSV de horarios generado.": "Schedules CSV generated.", "No hay turno para copiar en esta celda.": "Nothing to copy in this cell.", "Primero copia un turno.": "Copy a shift first.", "Turno copiado.": "Shift copied.", "Turno pegado.": "Shift pasted.", "Celda borrada.": "Cell cleared.", "Horas trabajadas (dejar vacío para usar por defecto del turno):": "Worked hours (leave empty to use the shift default):", "Nota/recordatorio (opcional):": "Note/reminder (optional):", "Recordarme en (AAAA-MM-DD HH:MM) opcional:": "Remind me at (YYYY-MM-DD HH:MM) optional:", "Archivo de respaldo inválido.": "Invalid backup file.", "No se pudo importar el respaldo.": "Could not import the backup."};
+  if(typeof msg !== 'string') return msg;
+  if(M[msg]) return M[msg];
+  if(msg.indexOf('Importacion: ')===0) return 'Import: ' + msg.slice('Importacion: '.length);
+  if(msg.indexOf('¿Eliminar turno ')===0) return 'Delete shift ' + msg.slice('¿Eliminar turno '.length);
+  return msg;
+}
+function rtpConfirm(msg){ return rtpConfirm(__rtpTrMsg(msg)); }
+function rtpAlert(msg){ return rtpAlert(__rtpTrMsg(msg)); }
+function rtpPrompt(msg, defVal){ return rtpPrompt(__rtpTrMsg(msg), defVal); }
+
+// ======= Estado =======
+  const defaultState = () => ({
+    personas: [], // [{id,name,cedula,cargo,area,active}]
+    shifts: {
+      M:   { name:'Mañana',      color:'#facc15', start:'06:00', end:'14:00', hours:8 },
+      T:   { name:'Tarde',       color:'#60a5fa', start:'14:00', end:'22:00', hours:8 },
+      N:   { name:'Noche',       color:'#a78bfa', start:'22:00', end:'06:00', hours:8 },
+      LIB: { name:'Libre',       color:'#f472b6', start:'00:00', end:'00:00', hours:0 },
+      DESC:{ name:'Descargo',    color:'#ef4444', start:'00:00', end:'00:00', hours:0 },
+      INCA:{ name:'Incapacidad', color:'#fb923c', start:'00:00', end:'00:00', hours:0 }
+    },
+    plantillas: [
+      { id: crypto.randomUUID(), name:'Clásico 3×8 (2-2-2 + 2 LIB)', seq:['M','M','T','T','N','N','LIB','LIB'] },
+      { id: crypto.randomUUID(), name:'T,T,N,N,LIB,LIB,M,M',        seq:['T','T','N','N','LIB','LIB','M','M'] },
+      { id: crypto.randomUUID(), name:'T,T,M,M,N,N,LIB,LIB',        seq:['T','T','M','M','N','N','LIB','LIB'] }
+    ],
+    asignaciones: {}, // key: `${personId}|${date}` -> { shift:'M', hours:null, note:null, remindAt:null }
+    permitirCruces: false,
+    turnoActivo: null,
+    lastMonth: new Date().toISOString().slice(0,7),
+  });
+  let STATE = null;
+  const KEY = 'rotacion_turno_pro_v022';
+  const save = () => localStorage.setItem(KEY, JSON.stringify(STATE));
+  const load = () => { try{ return JSON.parse(localStorage.getItem(KEY)) || defaultState(); }catch(e){ return defaultState(); } };
+
+  // ======= Personas =======
+  const renderPersonasSelects = () =>{
+    const personaOpts = STATE.personas.map(p=>`<option value="${p.id}" title="${p.cedula?('CC '+p.cedula+' · '):''}${p.cargo||''} · ${p.area||''}">${p.name}</option>`).join('');
+    $('#selPersonaTpl').innerHTML = '<option value="">(elige)</option>' + personaOpts;
+    $('#selPersonaGantt').innerHTML = personaOpts;
+    $('#selPersonaCal').innerHTML = personaOpts;
+  }
+
+  const renderPersonalTable = (sortBy=null, filter='') =>{
+    const tb = $('#tblPersonal tbody'); tb.innerHTML='';
+    let rows = [...STATE.personas];
+    // filtro
+    const f = filter.trim().toLowerCase();
+    if(f){ rows = rows.filter(p=> [p.name,p.cedula,p.cargo,p.area].some(v=> (v||'').toLowerCase().includes(f))); }
+    // orden
+    if(sortBy==='name'){ rows.sort((a,b)=> (a.name||'').localeCompare(b.name||'')); }
+    if(sortBy==='cedula'){ rows.sort((a,b)=> (String(a.cedula||'')).localeCompare(String(b.cedula||''))); }
+
+    rows.forEach(p=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input value="${p.name||''}" data-id="${p.id}" data-f="name" placeholder="Nombre"></td>
+        <td><input value="${p.cedula||''}" data-id="${p.id}" data-f="cedula" placeholder="Cédula"></td>
+        <td><input value="${p.cargo||''}" data-id="${p.id}" data-f="cargo" placeholder="Cargo"></td>
+        <td><input value="${p.area||''}" data-id="${p.id}" data-f="area" placeholder="Área"></td>
+        <td style="text-align:center"><input type="checkbox" ${p.active!==false?'checked':''} data-id="${p.id}" data-f="active"></td>
+        <td class="actions"><button data-id="${p.id}" class="del">🗑️</button></td>`;
+      // eventos
+      tr.querySelectorAll('input').forEach(inp=>{
+        inp.addEventListener('change', (e)=>{
+          const id = e.target.dataset.id; const f = e.target.dataset.f;
+          const person = STATE.personas.find(x=>x.id===id); if(!person) return;
+          if(f==='active'){ person.active = e.target.checked; }
+          else { person[f] = e.target.value; }
+          renderPersonasSelects(); save();
+        })
+      });
+      tr.querySelector('.del').addEventListener('click', ()=>{
+        if(rtpConfirm('¿Eliminar esta persona?')){
+          STATE.personas = STATE.personas.filter(x=>x.id!==p.id);
+          renderPersonasSelects(); renderPersonalTable(curSort, $('#searchPersonal').value); save();
+        }
+      });
+      tb.appendChild(tr);
+    });
+    $('#countPersonal').textContent = `${rows.length} registro(s)`;
+  }
+
+  // ======= Shifts =======
+  const renderPalette = () =>{
+    const pal = $('#palette'); pal.innerHTML='';
+    Object.entries(STATE.shifts).forEach(([k,sh])=>{
+      const card = document.createElement('div'); card.className='shift-card';
+      card.innerHTML = `<div class="shift-head" style="background:${sh.color}"> <span>${k}</span> <button data-k="${k}" class="use">Usar</button></div>
+                        <div class="shift-body">
+                          <label class="chip">Nombre<br><input value="${sh.name}"></label>
+                          <label class="chip">Color<br><input type="color" value="${sh.color}"></label>
+                          <label class="chip">Inicio<br><input type="time" value="${sh.start}"></label>
+                          <label class="chip">Fin<br><input type="time" value="${sh.end}"></label>
+                          <label class="chip">Horas<br><input type="number" step="0.5" min="0" value="${sh.hours}"></label>
+                          <button class="chip rm" data-k="${k}">Eliminar</button>
+                        </div>`;
+      card.querySelectorAll('input').forEach(()=>{
+        const [nameEl,colorEl,startEl,endEl,hoursEl] = card.querySelectorAll('input');
+        ;[nameEl,colorEl,startEl,endEl,hoursEl].forEach(inp=> inp.addEventListener('change', ()=>{
+          sh.name = nameEl.value; sh.color = colorEl.value; sh.start = startEl.value; sh.end = endEl.value; sh.hours = Number(hoursEl.value);
+          renderLegend(); renderCanvas(); renderGantt(); renderCalendar(); renderDash(); save();
+        }));
+      });
+      card.querySelector('.use').addEventListener('click', ()=>{ STATE.turnoActivo = k; $('#turnoActivo').textContent = `${k} · ${sh.name}`; });
+      card.querySelector('.rm').addEventListener('click', ()=>{ if(rtpConfirm(`Eliminar turno ${k}?`)){ delete STATE.shifts[k]; render(); save(); }});
+      pal.appendChild(card);
+    });
+  }
+  const renderLegend = () =>{ const lg = $('#legend'); lg.innerHTML=''; Object.entries(STATE.shifts).forEach(([k,sh])=>{ const span=document.createElement('span'); span.className='pill'; span.style.borderColor=sh.color; span.style.color=sh.color; span.textContent=`${k}=${sh.name}`; lg.appendChild(span); }); }
+
+  // ======= Plantillas =======
+  const renderPlantillas = () =>{
+    const box = $('#plantillas'); box.innerHTML='';
+    STATE.plantillas.forEach(pl=>{
+      const div = document.createElement('div'); div.className='row';
+      div.innerHTML = `<span class="pill" style="flex:1">${pl.name}</span>
+                       <span class="muted" style="font-size:.85rem">${pl.seq.join(',')}</span>
+                       <button class="rm" data-id="${pl.id}">🗑️</button>`;
+      $('.rm', div).addEventListener('click', ()=>{ STATE.plantillas = STATE.plantillas.filter(x=>x.id!==pl.id); render(); save(); });
+      box.appendChild(div);
+    });
+    $('#selPlantillaTpl').innerHTML = '<option value="">(elige)</option>' + STATE.plantillas.map(pl=>`<option value="${pl.id}">${pl.name}</option>`).join('');
+  }
+
+  // ======= Canvas =======
+  const renderCanvas = () =>{
+    const ym = $('#mesCanvas').value || STATE.lastMonth; const {first,days} = monthBounds(ym); STATE.lastMonth = ym;
+    const tbl = $('#canvas'); tbl.innerHTML='';
+    const thead = document.createElement('tr');
+    thead.innerHTML = '<th class="name">Persona · Cédula · Cargo · Área</th>' + Array.from({length:days},(_,i)=>`<th>${i+1}</th>`).join('');
+    tbl.appendChild(thead);
+    STATE.personas.forEach(p=>{
+      const tr = document.createElement('tr');
+      const th = document.createElement('th'); th.innerHTML = `<div><b>${p.name}</b></div><div class="muted" style="font-weight:400">${p.cedula||''} · ${p.cargo||''} · ${p.area||''}</div>`; th.className='name'; tr.appendChild(th);
+      for(let d=1; d<=days; d++){
+        const date = new Date(first.getFullYear(), first.getMonth(), d); const key = `${p.id}|${fmtDateKey(date)}`;
+        const asg = STATE.asignaciones[key] || null;
+        const td = document.createElement('td'); td.className='cell'; td.dataset.key = key;
+        if(asg){ const sh = STATE.shifts[asg.shift]; if(sh){ td.style.background = sh.color + '33'; td.style.borderColor = sh.color + '88'; td.title = `${asg.shift} ${sh.name}`; td.innerHTML = `<b>${asg.shift}</b>`; }
+          if(asg.hours!=null){ const h=document.createElement('input'); h.type='number'; h.className='hours'; h.step='0.5'; h.value=asg.hours; td.appendChild(h); h.style.display='block'; }
+          if(asg.note){ const sp=document.createElement('span'); sp.className='note'; sp.textContent='🔔'; td.appendChild(sp); }
+        }
+        td.addEventListener('click', ()=>{ if(!STATE.turnoActivo){ showToast('Selecciona un turno en la paleta (Usar).','warn'); return; } const cur = STATE.asignaciones[key] || { shift: STATE.turnoActivo, hours:null, note:null, remindAt:null }; cur.shift = STATE.turnoActivo; STATE.asignaciones[key]=cur; save(); renderCanvas(); renderGantt(); renderCalendar(); renderDash(); });
+        td.addEventListener('dblclick', ()=>{ const cur = STATE.asignaciones[key] || { shift: STATE.turnoActivo||'M', hours:null, note:null, remindAt:null }; const h = rtpPrompt('Horas trabajadas (dejar vacío para usar por defecto del turno):', cur.hours==null?'':cur.hours); cur.hours = (h===''||h===null) ? null : Number(h); const note = rtpPrompt('Nota/recordatorio (opcional):', cur.note||''); cur.note = (note||'').trim()||null; if(cur.note){ const when = rtpPrompt('Recordarme en (AAAA-MM-DD HH:MM) opcional:', cur.remindAt||''); cur.remindAt = when?.trim()||null; } STATE.asignaciones[key]=cur; save(); render(); });
+        td.addEventListener('contextmenu', (e)=> openCtxMenu(e, key));
+        tr.appendChild(td);
+      }
+      tbl.appendChild(tr);
+    });
+  }
+
+  // Context Menu (Borrar/Copiar/Pegar)
+  let lastCopied = null; // {shift,hours,note,remindAt}
+  let ctxTargetKey = null;
+  const openCtxMenu = (e, key) =>{ e.preventDefault(); ctxTargetKey = key; const m = $('#ctxMenu'); m.style.display='block'; const vw=window.innerWidth, vh=window.innerHeight; const w=220,h=120; let x=e.clientX,y=e.clientY; if(x+w>vw) x=vw-w-10; if(y+h>vh) y=vh-h-10; m.style.left=x+'px'; m.style.top=y+'px'; }
+  const hideCtxMenu = () => { const m=$('#ctxMenu'); m.style.display='none'; ctxTargetKey=null; }
+  document.addEventListener('click', (e)=>{ if(!e.target.closest('#ctxMenu')) hideCtxMenu(); });
+  document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') hideCtxMenu(); });
+  $('#ctxMenu').addEventListener('click', (e)=>{
+    const action = e.target.closest('button')?.dataset?.action; if(!action||!ctxTargetKey) return; const a = STATE.asignaciones[ctxTargetKey] || null;
+    if(action==='copiar'){ if(!a){ showToast('No hay turno para copiar en esta celda.','warn'); return; } lastCopied = JSON.parse(JSON.stringify(a)); showToast('Turno copiado.'); }
+    if(action==='pegar'){ if(!lastCopied){ showToast('Primero copia un turno.','warn'); return; } STATE.asignaciones[ctxTargetKey] = JSON.parse(JSON.stringify(lastCopied)); save(); renderCanvas(); renderGantt(); renderCalendar(); renderDash(); showToast('Turno pegado.'); }
+    if(action==='borrar'){ delete STATE.asignaciones[ctxTargetKey]; save(); renderCanvas(); renderGantt(); renderCalendar(); renderDash(); showToast('Celda borrada.'); }
+    hideCtxMenu();
+  });
+
+  // Conflictos N→M
+  const checkConflicts = (personId, ym) =>{ const {first,days} = monthBounds(ym); const warn = []; if(STATE.permitirCruces) return warn; for(let d=1; d<=days-1; d++){ const k1 = `${personId}|${fmtDateKey(new Date(first.getFullYear(), first.getMonth(), d))}`; const k2 = `${personId}|${fmtDateKey(new Date(first.getFullYear(), first.getMonth(), d+1))}`; const a1 = STATE.asignaciones[k1]; const a2 = STATE.asignaciones[k2]; if(!a1||!a2) continue; if(a1?.shift==='N' && a2?.shift==='M') warn.push({d1:d, d2:d+1}); } return warn; }
+
+  // ======= Gantt =======
+  const renderGantt = () =>{ const ym = $('#mesGantt').value || STATE.lastMonth; const {first,days} = monthBounds(ym); const cont = $('#gantt'); cont.innerHTML=''; const sel = $('#selPersonaGantt'); const selected = Array.from(sel.selectedOptions).map(o=>o.value); const personas = selected.length? STATE.personas.filter(p=>selected.includes(p.id)) : STATE.personas; personas.forEach(p=>{ const row=document.createElement('div'); row.className='gantt-row'; row.innerHTML = `<div><div><b>${p.name}</b></div><div class="muted" style="font-size:.85rem">${p.cedula||''} · ${p.cargo||''} · ${p.area||''}</div></div><div class="gantt-barline"></div>`; const line = row.querySelector('.gantt-barline'); for(let d=1; d<=days; d++){ const key = `${p.id}|${fmtDateKey(new Date(first.getFullYear(), first.getMonth(), d))}`; const asg = STATE.asignaciones[key]; if(!asg) continue; const sh = STATE.shifts[asg.shift]; if(!sh) continue; const left = ((d-1)/days)*100; const width = (1/days)*100 - 0.5; const bar = document.createElement('div'); bar.className='bar'; bar.style.left = left+'%'; bar.style.width = width+'%'; bar.style.background = sh.color; bar.title = `${d} · ${asg.shift} ${sh.name}`;
+      bar.textContent = asg.shift;
+      bar.style.color = bestTextColor(sh.color); line.appendChild(bar); } const conf = checkConflicts(p.id, ym); if(conf.length){ const w=document.createElement('div'); w.className='muted'; w.style.marginTop='-6px'; w.textContent = `⚠️ Posibles cruces N→M en días: ` + conf.map(c=>`${c.d1}→${c.d2}`).join(', '); row.appendChild(w); } cont.appendChild(row); }); }
+
+  // ======= Calendario mensual =======
+  const renderCalendar = () =>{ const ym = $('#mesCalendar').value || STATE.lastMonth; const {first,days} = monthBounds(ym); const sel=$('#selPersonaCal'); const selected = Array.from(sel.selectedOptions).map(o=>o.value); const cal = $('#calendar'); cal.innerHTML=''; const names=(window.__rtp_weekdays||['L','M','X','J','V','S','D']); const startWeekday = (first.getDay()+6)%7; names.forEach(n=>{ const h=document.createElement('div'); h.className='muted'; h.style.textAlign='center'; h.textContent=n; cal.appendChild(h); }); for(let i=0;i<startWeekday;i++){ const e=document.createElement('div'); e.className='cal-day'; e.style.opacity='.35'; cal.appendChild(e); } for(let d=1; d<=days; d++){ const box=document.createElement('div'); box.className='cal-day'; const date = fmtDateKey(new Date(first.getFullYear(), first.getMonth(), d)); const dn=document.createElement('div'); dn.className='dnum'; dn.textContent=d; box.appendChild(dn); const personas = selected.length? STATE.personas.filter(x=>selected.includes(x.id)) : STATE.personas; personas.forEach(p=>{ const asg = STATE.asignaciones[`${p.id}|${date}`]; if(!asg) return; const sh = STATE.shifts[asg.shift]; if(!sh) return; const color = sh.color; const txt = bestTextColor(color); const pill = document.createElement('div'); pill.className='cal-badge'; pill.style.background=color; pill.style.color=txt; pill.title = `${p.name}: ${asg.shift} ${sh.name}`; pill.textContent = `${asg.shift} · ${p.name}`; box.appendChild(pill); }); cal.appendChild(box); } }
+
+  // ======= Dashboard =======
+  const renderDash = () =>{ const ym=$('#mesDash').value || STATE.lastMonth; const {first,days} = monthBounds(ym); const out=$('#dash'); out.innerHTML=''; STATE.personas.forEach(p=>{ const totals={}; let grand=0; for(let d=1; d<=days; d++){ const k = `${p.id}|${fmtDateKey(new Date(first.getFullYear(), first.getMonth(), d))}`; const a = STATE.asignaciones[k]; if(!a) continue; const sh = STATE.shifts[a.shift]; if(!sh) continue; const hrs = (a.hours==null? sh.hours : a.hours) || 0; totals[a.shift] = (totals[a.shift]||0) + hrs; grand += hrs; } const card=document.createElement('div'); card.className='panel'; card.innerHTML = `<h3>${p.name}</h3><div class="muted" style="margin-top:-6px">${p.cedula||''} · ${p.cargo||''} · ${p.area||''}</div>`; const ul=document.createElement('div'); ul.className='legend'; Object.entries(totals).sort((a,b)=> b[1]-a[1]).forEach(([k,v])=>{ const li=document.createElement('span'); li.className='pill'; li.style.borderColor=STATE.shifts[k]?.color||'#444'; li.textContent = `${k}: ${v} h`; ul.appendChild(li); }); const sum=document.createElement('div'); sum.className='muted'; sum.textContent = `Total mes: ${grand} h`; card.appendChild(ul); card.appendChild(sum); out.appendChild(card); }); }
+
+  // ======= Recordatorios =======
+  setInterval(()=>{ const now=new Date(); Object.entries(STATE.asignaciones).forEach(([k,a])=>{ if(a?.remindAt && !a._fired){ const t=new Date(a.remindAt.replace(' ','T')); if(!isNaN(t) && t<=now){ const [pid,date]=k.split('|'); const person=STATE.personas.find(p=>p.id===pid)?.name||'Persona'; showToast(`🔔 ${person} ${date}: ${a.note||'Recordatorio'}`); notify('Recordatorio de Turno', `${person} ${date}: ${a.note||''}`); a._fired = true; save(); } } }) }, 30000);
+
+  // ======= Tabs =======
+  $$('.tab-btn').forEach(btn=> btn.addEventListener('click', ()=>{ $$('.tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); ['canvas','gantt','calendar','dashboard','personal'].forEach(id=> $('#tab-'+id).style.display = (btn.dataset.tab===id?'block':'none')); }));
+
+  // ======= Eventos globales =======
+  $('#btnAddPersona').addEventListener('click', ()=>{
+    const name=$('#inpPersona').value.trim(); if(!name) return showToast('Ingresa nombre.','warn');
+    const cedula=$('#inpCedula').value.trim(); const cargo=$('#inpCargo').value.trim(); const area=$('#inpArea').value.trim();
+    STATE.personas.push({ id: crypto.randomUUID(), name, cedula, cargo, area, active:true });
+    $('#inpPersona').value=''; $('#inpCedula').value=''; $('#inpCargo').value=''; $('#inpArea').value='';
+    renderPersonasSelects(); renderPersonalTable(curSort, $('#searchPersonal').value); save();
+  });
+  $('#btnAddShift').addEventListener('click', ()=>{ const k = ($('#inpSigla').value||'').trim(); if(!k) return showToast('Ingresa sigla.','warn'); if(STATE.shifts[k]) return showToast('La sigla ya existe.','err'); STATE.shifts[k] = { name: ($('#inpNombre').value||k), color: $('#inpColor').value, start: $('#inpIni').value, end: $('#inpFin').value, hours: Number($('#inpHoras').value||8) }; render(); save(); });
+  $('#btnAddPlantilla').addEventListener('click', ()=>{ const name=$('#inpPlantillaNombre').value.trim(); const seq=$('#inpPlantillaSecuencia').value.trim(); if(!name||!seq) return showToast('Completa nombre y secuencia.','warn'); const items = seq.split(',').map(s=>s.trim()).filter(Boolean); STATE.plantillas.push({ id: crypto.randomUUID(), name, seq: items }); $('#inpPlantillaNombre').value=''; $('#inpPlantillaSecuencia').value=''; render(); save(); });
+  $('#btnAplicarTpl').addEventListener('click', ()=>{ const pid=$('#selPersonaTpl').value; const plid=$('#selPlantillaTpl').value; const inicio=parseInputDate($('#tplInicio').value); const modo=document.querySelector('input[name="tplModo"]:checked')?.value || 'semanas'; const semanas=Number($('#tplSemanas').value||1); const finVal=$('#tplFin').value; const fin = finVal? parseInputDate(finVal) : null; if(!pid || !plid || !inicio) return showToast('Selecciona persona, plantilla e inicio.','warn'); const plSel=STATE.plantillas.find(p=>p.id===plid); if(!plSel) return showToast('Plantilla no encontrada.','err'); const seq=plSel.seq; let days = semanas*7; if(modo==='hasta' && fin){ if(fin>inicio){ days = Math.floor((fin - inicio)/(1000*60*60*24)) + 1; } } for(let i=0;i<days;i++){ const date=new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate()+i); const key=`${pid}|${fmtDateKey(date)}`; const shift=seq[i % seq.length]; STATE.asignaciones[key] = { shift, hours:null, note:null, remindAt:null }; } save(); render(); showToast(`Plantilla "${plSel.name}" aplicada (${modo==='hasta'&&(finVal)?'hasta '+finVal:semanas+' sem.'}).`); });
+  $('#btnGuardar').addEventListener('click', ()=>{ save(); showToast('Cambios guardados.'); });
+  $('#btnImprimir').addEventListener('click', ()=> window.print());
+  $('#btnReset').addEventListener('click', ()=>{ if(rtpConfirm('¿Reiniciar datos locales?')){ localStorage.removeItem(KEY); STATE = defaultState(); render(); } });
+
+  // inputs de mes sincronizados
+  ;['mesCanvas','mesGantt','mesCalendar','mesDash'].forEach(id=>{ const el=document.getElementById(id); el.value = new Date().toISOString().slice(0,7); el.addEventListener('change', ()=>{ renderCanvas(); renderGantt(); renderCalendar(); renderDash(); save(); }); });
+
+  // cruces global
+  $('#chkCrucesGlobal').addEventListener('change', (e)=>{ STATE.permitirCruces = e.target.checked; renderGantt(); save(); });
+
+  // ======= Personal: búsqueda y orden =======
+  let curSort = null;
+  $('#searchPersonal').addEventListener('input', (e)=>{ renderPersonalTable(curSort, e.target.value); });
+  $$('.sort-btn').forEach(b=> b.addEventListener('click', ()=>{ curSort = b.dataset.sort; renderPersonalTable(curSort, $('#searchPersonal').value); }));
+
+  window.addEventListener('beforeunload', save);
+
+  // ======= Init =======
+  function render(){
+    renderPersonasSelects(); renderPalette(); renderLegend(); renderPlantillas(); renderCanvas(); renderGantt(); renderCalendar(); renderDash(); renderPersonalTable(curSort, $('#searchPersonal')?.value||'');
+    $('#turnoActivo').textContent = STATE.turnoActivo ? `${STATE.turnoActivo} · ${STATE.shifts[STATE.turnoActivo]?.name||''}` : '(ninguno)';
+    $('#chkCrucesGlobal').checked = !!STATE.permitirCruces;
+  }
+  STATE = load();
+  render();
+  
+
+// ======= Add-on: Tema uniforme, CSV preview, Gantt texto, Fatiga, Filtros, Export, Seleccion compartida =======
+(function(){
+  // Tema claro/oscuro
+  try{
+    var btnTema=document.getElementById('btnTema');
+    var keyTheme='rtp_theme_v022';
+    function applyTheme(t){ document.body.classList.toggle('light', t==='light'); try{ localStorage.setItem(keyTheme,t); }catch(e){} }
+    var saved=null; try{ saved=localStorage.getItem(keyTheme); }catch(e){}
+    if(saved) applyTheme(saved);
+    if(btnTema){ btnTema.addEventListener('click', function(){ applyTheme(document.body.classList.contains('light')?'dark':'light'); }); }
+  }catch(e){}
+
+  // --- Shared selection between Gantt and Calendar ---
+  var SEL_KEY='rtp_sel_ids_v022';
+  var syncing=false;
+  function getSelected(sel){ var out=[]; if(!sel) return out; for(var i=0;i<sel.options.length;i++){ if(sel.options[i].selected) out.push(sel.options[i].value); } return out; }
+  function setSelected(sel, ids){ if(!sel) return; var set={}; for(var i=0;i<ids.length;i++) set[ids[i]]=true; for(var j=0;j<sel.options.length;j++){ sel.options[j].selected = !!set[sel.options[j].value]; } }
+  function saveSel(ids){ try{ localStorage.setItem(SEL_KEY, JSON.stringify(ids||[])); }catch(e){} }
+  function loadSel(){ try{ var v=localStorage.getItem(SEL_KEY); return v? JSON.parse(v):[]; }catch(e){ return []; } }
+  function sync(fromSel, toSel){ if(syncing) return; syncing=true; try{ var ids=getSelected(fromSel); saveSel(ids); setSelected(toSel, ids); } finally{ syncing=false; } }
+  function applyStored(){ var ids=loadSel(); var g=document.getElementById('selPersonaGantt'); var c=document.getElementById('selPersonaCal'); if(ids && ids.length){ setSelected(g, ids); setSelected(c, ids); } }
+
+  function hookShared(){
+    var g=document.getElementById('selPersonaGantt');
+    var c=document.getElementById('selPersonaCal');
+    if(!g || !c) return;
+    if(!g.__shared){ g.__shared=true; g.addEventListener('change', function(){ sync(g,c); if(window.renderGantt) renderGantt(); if(window.renderCalendar) renderCalendar(); }); }
+    if(!c.__shared){ c.__shared=true; c.addEventListener('change', function(){ sync(c,g); if(window.renderCalendar) renderCalendar(); if(window.renderGantt) renderGantt(); }); }
+    applyStored();
+  }
+
+  // --- CSV preview import (simplified, robust) ---
+  function safeNormalize(s){ try{ return s && s.normalize ? s.normalize('NFD') : s; }catch(e){ return s; } }
+  function norm(s){ return (s==null? '': String(s)).trim().toLowerCase(); }
+  function stripDiacritics(s){ return String(s==null?'':s); }
+  function normNoDiac(s){ return norm(stripDiacritics(safeNormalize(s))); }
+
+  function parseCSV(text){
+    var rows=[], i=0, cur='', inq=false;
+    function push(){ (rows[rows.length-1]||rows.push([]), rows[rows.length-1]).push(cur); cur=''; }
+    rows.push([]);
+    while(i<text.length){
+      var ch=text[i];
+      if(inq){
+        if(ch==='"'){
+          if(text[i+1]==='"'){ cur+='"'; i++; } else { inq=false; }
+        } else { cur+=ch; }
+      } else {
+        if(ch==='"'){ inq=true; }
+        else if(ch===','){ push(); }
+        else if(ch==='\n'){ push(); rows.push([]); }
+        else if(ch==='\r'){ }
+        else { cur+=ch; }
+      }
+      i++;
+    }
+    push();
+    if(rows.length && rows[rows.length-1].every(function(c){ return !c.length; })) rows.pop();
+    return rows.filter(function(r){ return r.some(function(c){ return normNoDiac(c) !== ''; }); });
+  }
+
+  function csvToObjects(text){
+    var rows=parseCSV(text); if(!rows.length) return [];
+    var header=rows[0].map(function(h){ return normNoDiac(h); });
+    function idxOf(keys){ for(var i=0;i<header.length;i++){ if(keys.indexOf(header[i])>-1) return i; } return -1; }
+    var idx={ name: idxOf(['name','nombre']), cedula: header.indexOf('cedula'), cargo: header.indexOf('cargo'), area: header.indexOf('area'), active: idxOf(['active','activo']) };
+    var out=[];
+    for(var r=1;r<rows.length;r++){
+      var row=rows[r];
+      function get(i){ return (i>=0 && i<row.length)? String(row[i]).trim() : ''; }
+      var name=get(idx.name), ced=get(idx.cedula), cargo=get(idx.cargo), area=get(idx.area);
+      var act=normNoDiac(get(idx.active));
+      var active=(act==='1'||act==='true'||act==='si'||act==='sí');
+      if(name||ced||cargo||area) out.push({name:name, cedula:ced, cargo:cargo, area:area, active:active});
+    }
+    return out;
+  }
+
+  function dl(name, content, mime){
+    var blob=new Blob([content],{type:(mime||'text/plain')+';charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a'); a.href=url; a.download=name; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+  }
+
+  function escapeHtml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+  var bd=document.getElementById('csvBackdrop');
+  var md=document.getElementById('csvModal');
+  var tb=document.querySelector('#csvPreviewTbl tbody');
+  var btnC=document.getElementById('csvCancel');
+  var btnA=document.getElementById('csvApply');
+  function openM(){ if(bd) bd.style.display='block'; if(md) md.style.display='block'; }
+  function closeM(){ if(bd) bd.style.display='none'; if(md) md.style.display='none'; if(tb) tb.innerHTML=''; }
+  if(bd) bd.addEventListener('click', closeM);
+  if(btnC) btnC.addEventListener('click', closeM);
+
+  var PREVIEW=[];
+  function compute(row){
+    var name=(row.name||'').trim();
+    var ced=(row.cedula||'').trim();
+    var cargo=row.cargo||'';
+    var area=row.area||'';
+    var active=(row.active!==false);
+    if(!name) return {cls:'err', label:'Error: nombre vacio', row:{name:name, cedula:ced, cargo:cargo, area:area, active:active}};
+    if(ced && !/^\d+$/.test(ced)) return {cls:'err', label:'Error: cedula no numerica', row:{name:name, cedula:ced, cargo:cargo, area:area, active:active}};
+    if(ced){
+      var ex=(STATE.personas||[]).find(function(p){ return String(p.cedula||'')===ced; });
+      if(ex) return {cls:'upd', label:'Actualiza', row:{name:name, cedula:ced, cargo:cargo, area:area, active:active}};
+    }
+    return {cls:'new', label:'Nueva', row:{name:name, cedula:ced, cargo:cargo, area:area, active:active}};
+  }
+
+  function renderPrev(objs){
+    PREVIEW=[]; if(tb) tb.innerHTML='';
+    var cNew=0,cUpd=0,cSkip=0,cErr=0;
+    objs.forEach(function(o,idx){
+      var st=compute(o); PREVIEW.push(st);
+      if(st.cls==='new') cNew++; else if(st.cls==='upd') cUpd++; else if(st.cls==='skip') cSkip++; else cErr++;
+      if(tb){
+        var tr=document.createElement('tr');
+        tr.innerHTML='<td>'+(idx+1)+'</td>'+
+          '<td><span class="csv-tag '+st.cls+'">'+st.label+'</span></td>'+
+          '<td>'+escapeHtml(st.row.name)+'</td>'+
+          '<td>'+escapeHtml(st.row.cedula)+'</td>'+
+          '<td>'+escapeHtml(st.row.cargo)+'</td>'+
+          '<td>'+escapeHtml(st.row.area)+'</td>'+
+          '<td>'+(st.row.active?'Si':'No')+'</td>';
+        tb.appendChild(tr);
+      }
+    });
+    var elCount=document.getElementById('csvCount');
+    var elNew=document.getElementById('csvNew');
+    var elUpd=document.getElementById('csvUpd');
+    var elSkip=document.getElementById('csvSkip');
+    var elErr=document.getElementById('csvErr');
+    if(elCount) elCount.textContent=objs.length+' filas';
+    if(elNew) elNew.textContent='Nuevas: '+cNew;
+    if(elUpd) elUpd.textContent='Actualiza: '+cUpd;
+    if(elSkip) elSkip.textContent='Omitidas: '+cSkip;
+    if(elErr) elErr.textContent='Errores: '+cErr;
+  }
+
+  function applyPrev(){
+    var imported=0, updated=0, skipped=0, bad=0;
+    PREVIEW.forEach(function(st){
+      if(st.cls==='err'){ bad++; return; }
+      if(st.cls==='skip'){ skipped++; return; }
+      var r=st.row;
+      if(r.cedula){
+        var ex=(STATE.personas||[]).find(function(p){ return String(p.cedula||'')===r.cedula; });
+        if(ex){ ex.name=r.name; ex.cargo=r.cargo; ex.area=r.area; ex.active=r.active; updated++; return; }
+      }
+      var newid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('p'+Math.random().toString(36).slice(2));
+      (STATE.personas||[]).push({id:newid, name:r.name, cedula:r.cedula, cargo:r.cargo, area:r.area, active:r.active});
+      imported++;
+    });
+    if(window.renderPersonasSelects) renderPersonasSelects();
+    if(window.renderPersonalTable){ var q=document.getElementById('searchPersonal'); renderPersonalTable((typeof curSort!=='undefined'?curSort:null), q?q.value:''); }
+    if(window.save) save();
+    if(window.showToast) showToast('Importacion: '+imported+' nuevas, '+updated+' actualizadas, '+skipped+' omitidas, '+bad+' con errores.');
+    closeM();
+    // After import, re-render selects and re-apply shared selection
+    setTimeout(function(){ hookShared(); }, 50);
+  }
+  if(btnA) btnA.addEventListener('click', applyPrev);
+
+  var bImp=document.getElementById('btnImportCSV');
+  var bTpl=document.getElementById('btnPlantillaCSV');
+  var fEl=document.getElementById('fileCSV');
+  if(bTpl){ bTpl.addEventListener('click', function(){ dl('plantilla_personas.csv','id,name,cedula,cargo,area,active\n,Juan Perez,1234567,Operador,Patio,true\n','text/csv'); if(window.showToast) showToast('Plantilla CSV descargada.'); }); }
+  if(bImp && fEl){ bImp.addEventListener('click', function(){ fEl.click(); }); }
+  if(fEl){ fEl.addEventListener('change', function(e){ var f=e.target.files && e.target.files[0]; if(!f) return; f.text().then(function(t){ var objs=[]; try{ objs=csvToObjects(t); }catch(err){ if(window.showToast) showToast('No se pudo leer el CSV.','err'); e.target.value=''; return; } if(!objs.length){ if(window.showToast) showToast('CSV vacio.','warn'); e.target.value=''; return; } renderPrev(objs); openM(); e.target.value=''; }); }); }
+
+  // Gantt: show shift letter on bars
+  if(window.renderGantt && !window.__ganttTxt){
+    window.__ganttTxt=true;
+    var _rg=renderGantt;
+    window.renderGantt=function(){
+      _rg();
+      try{
+        var bars=document.querySelectorAll('#gantt .bar');
+        Array.prototype.forEach.call(bars,function(b){
+          var t=b.getAttribute('title')||''; var part=t.split('·')[1]; if(!part) return;
+          var shift=part.trim().split(' ')[0]; if(!shift) return;
+          b.textContent=shift;
+          if(window.STATE && STATE.shifts && STATE.shifts[shift] && window.bestTextColor){ b.style.color = bestTextColor(STATE.shifts[shift].color); }
+        });
+      }catch(e){}
+      try{ if(window.__fatDecorate) window.__fatDecorate(); }catch(e){}
+    };
+  }
+
+  // Filters by area/cargo + export + fatigue controls are already present in UI (minimal hooks)
+  function uniq(key){ var set={}; (STATE.personas||[]).forEach(function(p){ var v=String((p&&p[key])||'').trim(); if(v) set[v]=true; }); return Object.keys(set).sort(function(a,b){return a.localeCompare(b);}); }
+  function fill(sel, vals){ if(!sel) return; sel.innerHTML='<option value="">(Todos)</option>'+vals.map(function(v){return '<option value="'+v.replace(/"/g,'&quot;')+'">'+v+'</option>';}).join(''); }
+  function applyToMulti(key,val, sel){ if(!sel) return; var ppl=(STATE.personas||[]).filter(function(p){ return !val || String(p[key]||'').trim()===val; }); sel.innerHTML=ppl.map(function(p){return '<option value="'+p.id+'">'+p.name+'</option>';}).join(''); Array.prototype.forEach.call(sel.options,function(o){o.selected=true;}); saveSel(getSelected(sel)); }
+
+  function initFilters(){
+    var gBy=document.getElementById('selGrupoPor'); var gVal=document.getElementById('selGrupoValor');
+    var cBy=document.getElementById('selCalGrupoPor'); var cVal=document.getElementById('selCalGrupoValor');
+    if(gBy && gVal){ fill(gVal, uniq(gBy.value)); gBy.addEventListener('change', function(){ fill(gVal, uniq(gBy.value)); }); gVal.addEventListener('change', function(){ applyToMulti(gBy.value, gVal.value, document.getElementById('selPersonaGantt')); hookShared(); if(window.renderGantt) renderGantt(); }); }
+    if(cBy && cVal){ fill(cVal, uniq(cBy.value)); cBy.addEventListener('change', function(){ fill(cVal, uniq(cBy.value)); }); cVal.addEventListener('change', function(){ applyToMulti(cBy.value, cVal.value, document.getElementById('selPersonaCal')); hookShared(); var s=document.getElementById('calSummary'); if(s) s.textContent='Filtro: '+(cVal.value?cVal.value:'(Todos)'); if(window.renderCalendar) renderCalendar(); }); }
+  }
+
+  function shiftInfo(code){ var sh=(STATE.shifts||{})[code]; return sh?{start:sh.start||'', end:sh.end||'', hours:sh.hours||0, name:sh.name||''}:{start:'', end:'', hours:0, name:''}; }
+  function exportHor(){
+    var ym=(document.getElementById('mesGantt')&&document.getElementById('mesGantt').value)||STATE.lastMonth;
+    var mb=monthBounds(ym); var first=mb.first, days=mb.days;
+    var by=document.getElementById('selGrupoPor'); var val=document.getElementById('selGrupoValor');
+    var key=(by?by.value:'area'); var gv=(val?val.value:'');
+    var ppl=(STATE.personas||[]).filter(function(p){ return !gv || String(p[key]||'').trim()===gv; });
+    var lines=[]; lines.push('mes,fecha,area,cargo,nombre,cedula,turno,turno_nombre,inicio,fin,horas');
+    for(var d=1; d<=days; d++){
+      var date=new Date(first.getFullYear(), first.getMonth(), d); var dk=fmtDateKey(date);
+      ppl.forEach(function(p){ var a=(STATE.asignaciones||{})[p.id+'|'+dk]; if(!a||!a.shift) return; var info=shiftInfo(a.shift);
+        var row=[ym,dk,p.area||'',p.cargo||'',p.name||'',p.cedula||'',a.shift,info.name||'',info.start||'',info.end||'',String(info.hours||0)].map(function(x){
+          var s=String(x==null?'':x); if(s.indexOf(',')>-1||s.indexOf('"')>-1||s.indexOf('\n')>-1) s='"'+s.replace(/"/g,'""')+'"'; return s;
+        }).join(',');
+        lines.push(row);
+      });
+    }
+    dl('horarios_'+ym+'_'+key+(gv?('_'+gv.replace(/\s+/g,'_')):'')+'.csv', lines.join('\n'), 'text/csv');
+    if(window.showToast) showToast('CSV de horarios generado.');
+  }
+  var b=document.getElementById('btnExportHorarios'); if(b && !b.__hook){ b.__hook=true; b.addEventListener('click', exportHor); }
+
+  // init
+  setTimeout(function(){ try{ initFilters(); hookShared(); }catch(e){} }, 120);
+})();
+
+
+// ======= FINAL_HELP_SEARCH (sin window.STATE) =======
+(function(){
+  var KEY_SEL='rtp_sel_ids_v022';
+
+  function saveSel(ids){ try{ localStorage.setItem(KEY_SEL, JSON.stringify(ids||[])); }catch(e){} }
+  function loadSel(){ try{ var v=localStorage.getItem(KEY_SEL); return v? JSON.parse(v):[]; }catch(e){ return []; } }
+
+  function getSel(sel){
+    var out=[]; if(!sel) return out;
+    for(var i=0;i<sel.options.length;i++) if(sel.options[i].selected) out.push(sel.options[i].value);
+    return out;
+  }
+  function setSel(sel, ids){
+    if(!sel) return;
+    var set={};
+    for(var i=0;i<ids.length;i++) set[ids[i]]=true;
+    for(var j=0;j<sel.options.length;j++) sel.options[j].selected = !!set[sel.options[j].value];
+  }
+  function applyShared(ids){
+    setSel(document.getElementById('selPersonaGantt'), ids);
+    setSel(document.getElementById('selPersonaCal'), ids);
+  }
+
+  function toast(msg){ try{ if(typeof showToast==='function') showToast(msg); }catch(e){} }
+
+  // Help modal
+  function openHelp(){ var bd=document.getElementById('helpBackdrop'); var md=document.getElementById('helpModal'); if(bd) bd.style.display='block'; if(md) md.style.display='block'; }
+  function closeHelp(){ var bd=document.getElementById('helpBackdrop'); var md=document.getElementById('helpModal'); if(bd) bd.style.display='none'; if(md) md.style.display='none'; }
+
+  // Filter helpers
+  function matchPerson(p,q){
+    if(!q) return true;
+    q = q.toLowerCase();
+    var hay = ((p.name||'')+' '+(p.cedula||'')+' '+(p.cargo||'')+' '+(p.area||'')).toLowerCase();
+    return hay.indexOf(q)!==-1;
+  }
+
+  function groupFilter(which,p){
+    var by=document.getElementById(which==='gantt' ? 'selGrupoPor' : 'selCalGrupoPor');
+    var val=document.getElementById(which==='gantt' ? 'selGrupoValor' : 'selCalGrupoValor');
+    if(!by || !val) return true;
+    var k=by.value;
+    var v=(val.value||'').trim();
+    if(!v) return true;
+    return String((p[k]||'')).trim()===v;
+  }
+
+  function rebuild(which){
+    // IMPORTANT: STATE is a top-level lexical variable (let STATE) in this file
+    if(typeof STATE==='undefined' || !STATE || !STATE.personas) return;
+
+    var sel = document.getElementById(which==='gantt' ? 'selPersonaGantt' : 'selPersonaCal');
+    var inp = document.getElementById(which==='gantt' ? 'searchSelGantt' : 'searchSelCal');
+    if(!sel || !inp) return;
+
+    var q=(inp.value||'').trim();
+    var ids=loadSel();
+
+    var list = (STATE.personas||[]).filter(function(p){ return groupFilter(which,p) && matchPerson(p,q); });
+    sel.innerHTML = list.map(function(p){ return '<option value="'+p.id+'">'+(p.name||'')+'</option>'; }).join('');
+    setSel(sel, ids);
+  }
+
+  function rebuildBoth(){ rebuild('gantt'); rebuild('cal'); }
+
+  // Selection tools actions
+  function selectAll(sel){ if(!sel) return; for(var i=0;i<sel.options.length;i++) sel.options[i].selected=true; }
+  function clearAll(sel){ if(!sel) return; for(var i=0;i<sel.options.length;i++) sel.options[i].selected=false; }
+
+  // Keep shared selection when user uses native multi-select
+  function hookSelectShare(){
+    var g=document.getElementById('selPersonaGantt');
+    var c=document.getElementById('selPersonaCal');
+    if(g && !g.__shareFinal){
+      g.__shareFinal=true;
+      g.addEventListener('change', function(){ var ids=getSel(g); saveSel(ids); applyShared(ids); if(typeof renderGantt==='function') renderGantt(); if(typeof renderCalendar==='function') renderCalendar(); }, true);
+    }
+    if(c && !c.__shareFinal){
+      c.__shareFinal=true;
+      c.addEventListener('change', function(){ var ids=getSel(c); saveSel(ids); applyShared(ids); if(typeof renderCalendar==='function') renderCalendar(); if(typeof renderGantt==='function') renderGantt(); }, true);
+    }
+  }
+
+  // Input delegation: live search
+  document.addEventListener('input', function(e){
+    var t=e.target;
+    if(t && t.matches && t.matches('input.sel-search[data-sel]')){
+      rebuild(t.getAttribute('data-sel'));
+    }
+  }, true);
+
+  // Click delegation for help + buttons
+  document.addEventListener('click', function(e){
+    var t=e.target;
+    if(!t) return;
+
+    if(t.id==='btnAyuda'){ e.preventDefault(); openHelp(); return; }
+    if(t.id==='helpBackdrop' || t.id==='helpClose'){ e.preventDefault(); closeHelp(); return; }
+
+    var b = t.closest ? t.closest('button[data-act]') : null;
+    if(!b) return;
+
+    var act=b.getAttribute('data-act');
+    var which=b.getAttribute('data-sel');
+    var sel=document.getElementById(which==='cal' ? 'selPersonaCal' : 'selPersonaGantt');
+
+    if(act==='all'){
+      e.preventDefault();
+      selectAll(sel);
+      var ids=getSel(sel);
+      saveSel(ids);
+      applyShared(ids);
+      if(typeof renderGantt==='function') renderGantt();
+      if(typeof renderCalendar==='function') renderCalendar();
+      toast('Seleccionados: '+ids.length);
+      return;
+    }
+
+    if(act==='clear'){
+      e.preventDefault();
+      clearAll(sel);
+      saveSel([]);
+      applyShared([]);
+      if(typeof renderGantt==='function') renderGantt();
+      if(typeof renderCalendar==='function') renderCalendar();
+      toast('Seleccion limpiada');
+      return;
+    }
+
+    if(act==='refresh'){
+      e.preventDefault();
+      // rebuild base selects then rebuild filtered lists
+      try{ if(typeof renderPersonasSelects==='function') renderPersonasSelects(); }catch(e2){}
+      rebuildBoth();
+      if(typeof renderGantt==='function') renderGantt();
+      if(typeof renderCalendar==='function') renderCalendar();
+      toast('Lista actualizada');
+      return;
+    }
+  }, true);
+
+  function init(){
+    hookSelectShare();
+    var ids=loadSel();
+    if(ids && ids.length) applyShared(ids);
+    rebuildBoth();
+  }
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init, {once:true});
+  else init();
+})();
+
+
+// ======= CANVAS_ZOOM_MODULE =======
+(function(){
+  var ZKEY = 'rtp_canvas_zoom_v022';
+  var STEP = 0.10;
+  var MIN = 0.50;
+  var MAX = 2.00;
+  function clamp(v){ return Math.max(MIN, Math.min(MAX, v)); }
+  function getZoom(){
+    var v = 1;
+    try{ v = parseFloat(localStorage.getItem(ZKEY) || '1'); }catch(e){}
+    if(isNaN(v)) v = 1;
+    return clamp(v);
+  }
+  function setZoom(v){
+    v = clamp(v);
+    try{ localStorage.setItem(ZKEY, String(v)); }catch(e){}
+    applyZoom(v);
+  }
+  function applyZoom(v){
+    var tbl = document.getElementById('canvas');
+    var lbl = document.getElementById('zoomLabel');
+    if(tbl) tbl.style.zoom = String(v);
+    if(lbl) lbl.textContent = Math.round(v*100) + '%';
+  }
+  function init(){
+    applyZoom(getZoom());
+    var btnIn = document.getElementById('btnZoomIn');
+    var btnOut = document.getElementById('btnZoomOut');
+    if(btnIn && !btnIn.__hook){ btnIn.__hook=true; btnIn.addEventListener('click', function(){ setZoom(getZoom()+STEP); }); }
+    if(btnOut && !btnOut.__hook){ btnOut.__hook=true; btnOut.addEventListener('click', function(){ setZoom(getZoom()-STEP); }); }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init, {once:true});
+  else init();
+})();
+
+
+// ======= GANTT_ZOOM_MODULE =======
+(function(){
+  var ZKEY = 'rtp_gantt_zoom_v022';
+  var STEP = 0.10;
+  var MIN = 0.50;
+  var MAX = 2.00;
+  function clamp(v){ return Math.max(MIN, Math.min(MAX, v)); }
+  function getZoom(){
+    var v = 1;
+    try{ v = parseFloat(localStorage.getItem(ZKEY) || '1'); }catch(e){}
+    if(isNaN(v)) v = 1;
+    return clamp(v);
+  }
+  function setZoom(v){
+    v = clamp(v);
+    try{ localStorage.setItem(ZKEY, String(v)); }catch(e){}
+    applyZoom(v);
+  }
+  function applyZoom(v){
+    var box = document.getElementById('gantt');
+    var lbl = document.getElementById('zoomGanttLabel');
+    if(box) box.style.zoom = String(v);
+    if(lbl) lbl.textContent = Math.round(v*100) + '%';
+  }
+  function init(){
+    applyZoom(getZoom());
+    var btnIn = document.getElementById('btnZoomInGantt');
+    var btnOut = document.getElementById('btnZoomOutGantt');
+    if(btnIn && !btnIn.__hook){ btnIn.__hook=true; btnIn.addEventListener('click', function(){ setZoom(getZoom()+STEP); }); }
+    if(btnOut && !btnOut.__hook){ btnOut.__hook=true; btnOut.addEventListener('click', function(){ setZoom(getZoom()-STEP); }); }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init, {once:true});
+  else init();
+})();
+
+
+// ======= CALENDAR2_SWAP_RENDER (usa el MISMO renderCalendar sin duplicar logica) =======
+(function(){
+  function el(id){ return document.getElementById(id); }
+  function yyyymmNow(){ return new Date().toISOString().slice(0,7); }
+
+  function ensureMes2(){
+    var m2=el('mesCalendar2');
+    if(!m2) return;
+    if(m2.value) return;
+    var m1=el('mesCalendar');
+    m2.value = (m1 && m1.value) ? m1.value : (STATE && STATE.lastMonth) ? STATE.lastMonth : yyyymmNow();
+  }
+
+  function renderCalendar2(){
+    if(typeof renderCalendar!=='function') return;
+    if(typeof STATE==='undefined' || !STATE) return;
+
+    var m2=el('mesCalendar2');
+    var m1=el('mesCalendar');
+    var cal1=el('calendar');
+    var cal2=el('calendar2');
+    if(!m1 || !cal1 || !cal2) return;
+
+    ensureMes2();
+
+    var targetYM = (m2 && m2.value) ? m2.value : m1.value;
+
+    // Guardar valor actual del mes principal
+    var oldYM = m1.value;
+
+    // Cambiar mes principal temporalmente
+    m1.value = targetYM;
+
+    // Swap IDs para reutilizar renderCalendar exactamente como está
+    cal1.id = 'calendar_tmp';
+    cal2.id = 'calendar';
+
+    try{
+      renderCalendar();
+    }catch(e){
+      // Silencioso, pero dejamos opcion de ver en consola si quieres
+      // console.error(e);
+    }finally{
+      // Restaurar IDs y mes
+      cal2.id = 'calendar2';
+      cal1.id = 'calendar';
+      m1.value = oldYM;
+    }
+  }
+
+  window.renderCalendar2 = renderCalendar2;
+
+  function hook(){
+    ensureMes2();
+    setTimeout(ensureMes2, 100);
+
+    var m2=el('mesCalendar2');
+    if(m2 && !m2.__hook){
+      m2.__hook=true;
+      m2.addEventListener('change', function(){
+        renderCalendar2();
+      });
+    }
+
+    // Cuando cambie selección, filtros o mes 1 => refrescar cal2
+    document.addEventListener('change', function(e){
+      var t=e.target;
+      if(!t) return;
+      if(t.id==='mesCalendar' || t.id==='selPersonaCal' || t.id==='selCalGrupoPor' || t.id==='selCalGrupoValor'){
+        setTimeout(function(){ ensureMes2(); renderCalendar2(); }, 0);
+      }
+      if(t.id==='mesCalendar2'){
+        setTimeout(function(){ renderCalendar2(); }, 0);
+      }
+    }, true);
+
+    // Al entrar a la pestaña Calendario
+    document.addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('.tab-btn') : null;
+      if(b && b.dataset && b.dataset.tab==='calendar'){
+        setTimeout(function(){ ensureMes2(); renderCalendar2(); }, 0);
+      }
+    }, true);
+
+    // Render inicial
+    renderCalendar2();
+  }
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', hook, {once:true});
+  else hook();
+})();
+
+
+// ======= I18N_FULL_MODULE (ES/EN + ayuda larga + popups) =======
+(function(){
+  var LANG_KEY='rtp_lang_v022';
+  function getLang(){ try{ return localStorage.getItem(LANG_KEY)||'es'; }catch(e){ return 'es'; } }
+  var lang = getLang();
+  if(lang!=='es' && lang!=='en') lang='es';
+  var UI = {"es": {"header": {"theme": "Tema", "save": "💾 Guardar", "print": "🖨️ Imprimir", "reset": "♻️ Reiniciar", "help": "Ayuda", "allowCross": "Permitir cruces", "backup": "📤 Respaldo", "imp": "📥 Importar"}, "tabs": {"canvas": "🗓️ Canvas", "gantt": "📊 Gantt", "calendar": "📅 Calendario", "dashboard": "📈 Dashboard", "personal": "👥 Personal"}, "labels": {"month": "Mes", "month2": "Mes 2", "peopleMulti": "Personas (Ctrl/Cmd para multi)", "groupBy": "Agrupar por", "viewBy": "Ver por", "value": "Valor", "fatigue": "Alertas fatiga", "maxConsec": "Max días seguidos", "maxNights": "Max noches seguidas", "minRest": "Min descanso (h)"}, "btns": {"selectAll": "Seleccionar todo", "clear": "Limpiar", "refresh": "Actualizar", "exportCsv": "Exportar horarios CSV", "addPerson": "＋ Agregar persona"}, "ph": {"searchPerson": "Buscar persona...", "searchPersonal": "Buscar por nombre, cédula, cargo o área…", "name": "Nombre (ej. Juan Pérez)", "id": "Cédula (ej. 73209524)", "role": "Cargo (ej. Operador)", "area": "Área (ej. Patio)"}, "weekdays": ["L", "M", "X", "J", "V", "S", "D"], "shiftsDefault": {"M": "Mañana", "T": "Tarde", "N": "Noche", "LIB": "Libre", "DESC": "Descargo", "INCA": "Incapacidad"}, "helpHtml": "<div class=\"help-top\"><h3 id=\"helpTitle\">Ayuda - Cómo usar Rotación de Turno Pro</h3><button id=\"helpClose\" class=\"help-close\">Cerrar</button></div>\n<div class=\"muted\">Flujo recomendado: <b>1) Configura turnos</b> → <b>2) Carga personas</b> → <b>3) Asigna en Canvas</b> → <b>4) Revisa en Gantt/Calendario</b> → <b>5) Exporta/Imprime</b>.</div>\n<h4>Personas</h4><ul><li>Agrega personas en el panel izquierdo (Nombre, Cédula, Cargo, Área).</li><li>En <b>👥 Personal</b> puedes editar, buscar, activar/desactivar y eliminar.</li><li>Importación masiva: <b>👥 Personal → Importar CSV</b> (con vista previa) y luego aplicar.</li></ul>\n<h4>Turnos (Paleta)</h4><ul><li>Los turnos tienen: sigla, nombre, horario, horas y color.</li><li>Para asignar en Canvas pulsa <b>Usar</b> para definir el <b>Turno activo</b>.</li></ul>\n<h4>Canvas</h4><ul><li><b>Clic</b> = asigna el turno activo.</li><li><b>Doble clic</b> = horas personalizadas + nota/recordatorio.</li><li><b>Clic derecho</b> = Copiar / Pegar / Borrar.</li></ul>\n<h4>Zoom</h4><ul><li>Canvas: controles -/+ (10% por toque).</li><li>Gantt: controles -/+.</li></ul>\n<h4>Plantillas</h4><ul><li>Secuencia separada por comas (ej: <b>M,M,T,T,N,N,LIB,LIB</b>).</li><li>Aplicar por semanas o hasta una fecha fin.</li></ul>\n<h4>Gantt</h4><ul><li>Multiselección: <span class=\"help-kbd\">Ctrl</span>/<span class=\"help-kbd\">Cmd</span>.</li><li>Buscador + botones: Seleccionar todo / Limpiar / Actualizar.</li><li>Las barras muestran la letra del turno en negrita.</li></ul>\n<h4>Calendario + Calendario 2</h4><ul><li>Calendario 1 usa <b>Mes</b>. Calendario 2 usa <b>Mes 2</b> para comparar.</li><li>Ambos comparten selección de personas, buscador, botones y filtros.</li></ul>\n<h4>Dashboard</h4><ul><li>Horas por turno y total mensual por persona.</li></ul>\n<h4>Respaldo (local)</h4><ul><li><b>📤 Respaldo</b>: exporta un .json con tu información local.</li><li><b>📥 Importar</b>: importa un .json y lo guarda en este navegador (local).</li></ul>\n<h4>Guardar / Imprimir / Reiniciar</h4><ul><li><b>Guardar</b>: guarda en este navegador (localStorage).</li><li><b>Imprimir</b>: imprime la pestaña actual.</li><li><b>Reiniciar</b>: borra los datos locales del equipo/navegador actual.</li></ul>"}, "en": {"header": {"theme": "Theme", "save": "💾 Save", "print": "🖨️ Print", "reset": "♻️ Reset", "help": "Help", "allowCross": "Allow crossovers", "backup": "📤 Backup", "imp": "📥 Import"}, "tabs": {"canvas": "🗓️ Canvas", "gantt": "📊 Gantt", "calendar": "📅 Calendar", "dashboard": "📈 Dashboard", "personal": "👥 People"}, "labels": {"month": "Month", "month2": "Month 2", "peopleMulti": "People (Ctrl/Cmd multi-select)", "groupBy": "Group by", "viewBy": "View by", "value": "Value", "fatigue": "Fatigue alerts", "maxConsec": "Max consecutive days", "maxNights": "Max consecutive nights", "minRest": "Min rest (h)"}, "btns": {"selectAll": "Select all", "clear": "Clear", "refresh": "Refresh", "exportCsv": "Export schedules CSV", "addPerson": "＋ Add person"}, "ph": {"searchPerson": "Search person...", "searchPersonal": "Search by name, ID, role or area…", "name": "Name (e.g., Juan Perez)", "id": "ID (e.g., 73209524)", "role": "Role (e.g., Operator)", "area": "Area (e.g., Yard)"}, "weekdays": ["M", "T", "W", "T", "F", "S", "S"], "shiftsDefault": {"M": "Morning", "T": "Afternoon", "N": "Night", "LIB": "Off", "DESC": "Stand-down", "INCA": "Medical leave"}, "helpHtml": "<div class=\"help-top\"><h3 id=\"helpTitle\">Help - How to use Shift Rotation Pro</h3><button id=\"helpClose\" class=\"help-close\">Close</button></div>\n<div class=\"muted\">Suggested flow: <b>1) Configure shifts</b> → <b>2) Add people</b> → <b>3) Assign on Canvas</b> → <b>4) Review in Gantt/Calendar</b> → <b>5) Export/Print</b>.</div>\n<h4>People</h4><ul><li>Add people from the left panel (Name, ID, Role, Area).</li><li>In <b>👥 People</b> tab you can edit, search, enable/disable and delete.</li><li>Bulk import: <b>👥 People → Import CSV</b> (with preview) and then apply.</li></ul>\n<h4>Shifts (Palette)</h4><ul><li>Shifts have: code, name, time range, hours and color.</li><li>To assign on Canvas click <b>Use</b> to set the <b>Active shift</b>.</li></ul>\n<h4>Canvas</h4><ul><li><b>Click</b> = assign the active shift.</li><li><b>Double click</b> = custom hours + note/reminder.</li><li><b>Right click</b> = Copy / Paste / Clear.</li></ul>\n<h4>Zoom</h4><ul><li>Canvas: -/+ controls (10% steps).</li><li>Gantt: -/+ controls.</li></ul>\n<h4>Templates</h4><ul><li>Comma-separated sequence (e.g., <b>M,M,T,T,N,N,OFF,OFF</b>).</li><li>Apply by weeks or until an end date.</li></ul>\n<h4>Gantt</h4><ul><li>Multi-select: <span class=\"help-kbd\">Ctrl</span>/<span class=\"help-kbd\">Cmd</span>.</li><li>Search + buttons: Select all / Clear / Refresh.</li><li>Bars show the shift letter in bold.</li></ul>\n<h4>Calendar + Calendar 2</h4><ul><li>Calendar 1 uses <b>Month</b>. Calendar 2 uses <b>Month 2</b> to compare.</li><li>Both share people selection, search, buttons and filters.</li></ul>\n<h4>Dashboard</h4><ul><li>Hours per shift and monthly total per person.</li></ul>\n<h4>Local backup</h4><ul><li><b>📤 Backup</b>: exports a .json with your local data.</li><li><b>📥 Import</b>: imports a .json and stores it in this browser (local).</li></ul>\n<h4>Save / Print / Reset</h4><ul><li><b>Save</b>: stores in this browser (localStorage).</li><li><b>Print</b>: prints the current tab.</li><li><b>Reset</b>: clears local data on this device/browser.</li></ul>"}};
+
+  function setBtn(id, txt){ var b=document.getElementById(id); if(b) b.textContent=txt; }
+  function setTab(tab, txt){ var b=document.querySelector('.tab-btn[data-tab="'+tab+'"]'); if(b) b.textContent=txt; }
+  function setPH(id, txt){ var e=document.getElementById(id); if(e) e.placeholder=txt; }
+  function setLabelFor(id, prefix){
+    var c=document.getElementById(id); if(!c) return;
+    var lab=c.closest('label'); if(!lab) return;
+    var first=lab.childNodes && lab.childNodes.length? lab.childNodes[0]:null;
+    if(first && first.nodeType===3) first.nodeValue = prefix + ' ';
+    else lab.insertBefore(document.createTextNode(prefix + ' '), lab.firstChild);
+  }
+
+  function applyWeekdays(){ try{ window.__rtp_weekdays = UI[lang].weekdays.slice(); }catch(e){} }
+
+  function translateDefaultShifts(){
+    try{
+      if(typeof STATE==='undefined' || !STATE || !STATE.shifts) return;
+      var map = UI[lang].shiftsDefault;
+      Object.keys(map).forEach(function(k){
+        var sh = STATE.shifts[k];
+        if(!sh || !sh.name) return;
+        var esName = UI.es.shiftsDefault[k];
+        var enName = UI.en.shiftsDefault[k];
+        if(sh.name===esName || sh.name===enName) sh.name = map[k];
+      });
+      if(typeof renderLegend==='function') renderLegend();
+      if(typeof renderCanvas==='function') renderCanvas();
+      if(typeof renderGantt==='function') renderGantt();
+      if(typeof renderCalendar==='function') renderCalendar();
+      if(typeof window.renderCalendar2==='function') window.renderCalendar2();
+      if(typeof renderDash==='function') renderDash();
+      if(typeof save==='function') save();
+    }catch(e){}
+  }
+
+  function renderHelp(){
+    var hm=document.getElementById('helpModal');
+    if(hm) hm.innerHTML = UI[lang].helpHtml;
+  }
+
+  function applyUI(){
+    document.documentElement.lang = lang;
+    applyWeekdays();
+
+    setBtn('btnTema', UI[lang].header.theme);
+    setBtn('btnGuardar', UI[lang].header.save);
+    setBtn('btnImprimir', UI[lang].header.print);
+    setBtn('btnReset', UI[lang].header.reset);
+    setBtn('btnAyuda', UI[lang].header.help);
+    setBtn('btnBackupExport', UI[lang].header.backup);
+    setBtn('btnBackupImport', UI[lang].header.imp);
+
+    var chk=document.getElementById('chkCrucesGlobal');
+    if(chk){
+      var lab=chk.closest('label');
+      if(lab){
+        for(var i=0;i<lab.childNodes.length;i++){
+          if(lab.childNodes[i].nodeType===3){ lab.childNodes[i].nodeValue = ' ' + UI[lang].header.allowCross; break; }
+        }
+      }
+    }
+
+    setTab('canvas', UI[lang].tabs.canvas);
+    setTab('gantt', UI[lang].tabs.gantt);
+    setTab('calendar', UI[lang].tabs.calendar);
+    setTab('dashboard', UI[lang].tabs.dashboard);
+    setTab('personal', UI[lang].tabs.personal);
+
+    setPH('searchPersonal', UI[lang].ph.searchPersonal);
+    setPH('searchSelGantt', UI[lang].ph.searchPerson);
+    setPH('searchSelCal', UI[lang].ph.searchPerson);
+
+    setPH('inpPersona', UI[lang].ph.name);
+    setPH('inpCedula', UI[lang].ph.id);
+    setPH('inpCargo', UI[lang].ph.role);
+    setPH('inpArea', UI[lang].ph.area);
+    setBtn('btnAddPersona', UI[lang].btns.addPerson);
+
+    setLabelFor('mesCanvas', UI[lang].labels.month);
+    setLabelFor('mesGantt', UI[lang].labels.month);
+    setLabelFor('mesCalendar', UI[lang].labels.month);
+    setLabelFor('mesCalendar2', UI[lang].labels.month2);
+    setLabelFor('mesDash', UI[lang].labels.month);
+
+    setLabelFor('selPersonaGantt', UI[lang].labels.peopleMulti);
+    setLabelFor('selGrupoPor', UI[lang].labels.groupBy);
+    setLabelFor('selGrupoValor', UI[lang].labels.value);
+    setBtn('btnExportHorarios', UI[lang].btns.exportCsv);
+
+    setLabelFor('selPersonaCal', UI[lang].labels.peopleMulti);
+    setLabelFor('selCalGrupoPor', UI[lang].labels.viewBy);
+    setLabelFor('selCalGrupoValor', UI[lang].labels.value);
+
+    setLabelFor('chkFatiga', UI[lang].labels.fatigue);
+    setLabelFor('fatMaxConsec', UI[lang].labels.maxConsec);
+    setLabelFor('fatMaxNights', UI[lang].labels.maxNights);
+    setLabelFor('fatMinRest', UI[lang].labels.minRest);
+
+    document.querySelectorAll('.seltools button[data-act="all"]').forEach(function(b){ b.textContent = UI[lang].btns.selectAll; });
+    document.querySelectorAll('.seltools button[data-act="clear"]').forEach(function(b){ b.textContent = UI[lang].btns.clear; });
+    document.querySelectorAll('.seltools button[data-act="refresh"]').forEach(function(b){ b.textContent = UI[lang].btns.refresh; });
+
+    var bl=document.getElementById('btnLang');
+    if(bl) bl.textContent = (lang==='es' ? 'EN' : 'ES');
+
+    renderHelp();
+
+    try{ if(typeof renderCalendar==='function') renderCalendar(); }catch(e){}
+    try{ if(typeof window.renderCalendar2==='function') window.renderCalendar2(); }catch(e){}
+  }
+
+  // Backup (always localStorage)
+  function download(name, content){
+    var blob=new Blob([content],{type:'application/json;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url; a.download=name; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  }
+  function exportBackup(){
+    var payload={app:'rotacion_turno_pro',version:'v0.2.2',exportedAt:new Date().toISOString(),storage:{
+      rotacion_turno_pro_v022: localStorage.getItem('rotacion_turno_pro_v022')||null,
+      rtp_theme_v022: localStorage.getItem('rtp_theme_v022')||null,
+      rtp_sel_ids_v022: localStorage.getItem('rtp_sel_ids_v022')||null,
+      rtp_canvas_zoom_v022: localStorage.getItem('rtp_canvas_zoom_v022')||null,
+      rtp_gantt_zoom_v022: localStorage.getItem('rtp_gantt_zoom_v022')||null,
+      rtp_lang_v022: localStorage.getItem('rtp_lang_v022')||'es'
+    }};
+    var fname = (lang==='es' ? 'respaldo_rotacion_turno_pro_v022_' : 'backup_shift_rotation_pro_v022_') + new Date().toISOString().slice(0,10) + '.json';
+    download(fname, JSON.stringify(payload,null,2));
+  }
+  function importBackupFile(file){
+    if(!file) return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      try{
+        var payload=JSON.parse(String(rd.result||''));
+        if(!payload || !payload.storage || !payload.storage.rotacion_turno_pro_v022){
+          rtpAlert(lang==='en' ? 'Invalid backup file.' : 'Archivo de respaldo inválido.');
+          return;
+        }
+        Object.keys(payload.storage).forEach(function(k){
+          var v=payload.storage[k];
+          if(v==null) return;
+          try{ localStorage.setItem(k, String(v)); }catch(e){}
+        });
+        location.reload();
+      }catch(e){
+        rtpAlert(lang==='en' ? 'Could not import the backup.' : 'No se pudo importar el respaldo.');
+      }
+    };
+    rd.readAsText(file);
+  }
+
+  function toggleLang(){
+    lang = (lang==='es') ? 'en' : 'es';
+    try{ localStorage.setItem(LANG_KEY, lang); }catch(e){}
+    translateDefaultShifts();
+    applyUI();
+  }
+
+  function init(){
+    var bl=document.getElementById('btnLang');
+    if(bl && !bl.__hook){ bl.__hook=true; bl.addEventListener('click', toggleLang); }
+
+    var be=document.getElementById('btnBackupExport');
+    if(be && !be.__hook){ be.__hook=true; be.addEventListener('click', exportBackup); }
+    var bi=document.getElementById('btnBackupImport');
+    var fi=document.getElementById('fileBackup');
+    if(bi && fi && !bi.__hook){ bi.__hook=true; bi.addEventListener('click', function(){ fi.click(); }); }
+    if(fi && !fi.__hook){ fi.__hook=true; fi.addEventListener('change', function(e){ var f=e.target.files && e.target.files[0]; e.target.value=''; importBackupFile(f); }); }
+
+    applyUI();
+  }
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init, {once:true});
+  else init();
+})();
+</script>
+</body>
+</html>
